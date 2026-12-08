@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "783536828620",
+    "project_id": "chatnova-592e7",
+    "storage_bucket": "chatnova-592e7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:783536828620:android:8a3a6b6e7ee8f8de829269",
+        "android_client_info": {
+          "package_name": "com.example.chatnova"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYJk63dPh5ovb_1bvr2tVNIPewEmVl8L4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
