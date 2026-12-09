@@ -22,6 +22,7 @@ import com.example.chatnova.ui.auth.LoginActivity
 import com.example.chatnova.ui.chat.ChatActivity
 import com.example.chatnova.ui.group.GroupListActivity
 import com.example.chatnova.ui.profile.ProfileActivity
+import com.example.chatnova.ui.settings.SettingsActivity
 import com.example.chatnova.ui.users.UserAdapter
 import com.example.chatnova.viewmodel.UsersUiState
 import com.example.chatnova.viewmodel.UsersViewModel
@@ -40,10 +41,11 @@ class HomeActivity : ComponentActivity() {
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
+
             if (!granted) {
                 Toast.makeText(
                     this,
-                    "Notifications are disabled. Enable them in app settings.",
+                    "Notifications are disabled. You can enable them in app settings.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -65,17 +67,30 @@ class HomeActivity : ComponentActivity() {
         requestNotificationPermission()
         FcmTokenManager.syncCurrentUser(this)
 
-        binding.tvWelcome.text =
-            "Welcome, ${currentUser.displayName ?: "User"}!"
+        val displayName = currentUser.displayName
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: currentUser.email
+                ?.substringBefore("@")
+                ?.takeIf { it.isNotBlank() }
+            ?: "User"
 
+        binding.tvWelcome.text = "Welcome, $displayName!"
         binding.tvEmail.text = currentUser.email ?: ""
 
+        binding.tvHomeInitial.text =
+            displayName.firstOrNull()
+                ?.uppercaseChar()
+                ?.toString() ?: "C"
+
         userAdapter = UserAdapter(currentUser.uid) { user ->
+
             val intent = Intent(this, ChatActivity::class.java).apply {
                 putExtra("otherUserUid", user.uid)
                 putExtra("otherUserName", user.name)
                 putExtra("otherUserEmail", user.email)
             }
+
             startActivity(intent)
         }
 
@@ -87,6 +102,7 @@ class HomeActivity : ComponentActivity() {
 
         binding.etSearchUsers.addTextChangedListener(
             object : TextWatcher {
+
                 override fun beforeTextChanged(
                     s: CharSequence?,
                     start: Int,
@@ -108,7 +124,9 @@ class HomeActivity : ComponentActivity() {
         )
 
         usersViewModel.usersState.observe(this) { state ->
+
             when (state) {
+
                 is UsersUiState.Loading -> {
                     binding.progressUsers.visibility = View.VISIBLE
                     binding.tvEmptyUsers.visibility = View.GONE
@@ -130,6 +148,7 @@ class HomeActivity : ComponentActivity() {
 
                 is UsersUiState.Error -> {
                     binding.progressUsers.visibility = View.GONE
+
                     Toast.makeText(
                         this,
                         state.message,
@@ -142,35 +161,22 @@ class HomeActivity : ComponentActivity() {
         usersViewModel.loadUsers(currentUser.uid)
 
         binding.btnProfile.setOnClickListener {
-            startActivity(
-                Intent(this, ProfileActivity::class.java)
-            )
+            startActivity(Intent(this, ProfileActivity::class.java))
         }
 
         binding.btnGroups.setOnClickListener {
-            startActivity(
-                Intent(this, GroupListActivity::class.java)
-            )
+            startActivity(Intent(this, GroupListActivity::class.java))
         }
 
-        binding.btnLogout.setOnClickListener {
-            binding.btnLogout.isEnabled = false
-
-            PresenceManager.stop {
-                FirebaseAuth.getInstance().signOut()
-
-                val intent = Intent(this, LoginActivity::class.java)
-                intent.flags =
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TASK
-
-                startActivity(intent)
-                finish()
-            }
+        binding.btnSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
+
+
     }
 
     private fun requestNotificationPermission() {
+
         if (Build.VERSION.SDK_INT < 33) return
 
         val permission = Manifest.permission.POST_NOTIFICATIONS
@@ -186,22 +192,22 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun filterUsers(query: String) {
+
         val searchText = query.trim().lowercase(Locale.getDefault())
 
         val filteredUsers = if (searchText.isEmpty()) {
             allUsers
         } else {
             allUsers.filter { user ->
-                user.name.lowercase(Locale.getDefault())
-                    .contains(searchText) ||
-                        user.email.lowercase(Locale.getDefault())
-                            .contains(searchText)
+                user.name.lowercase(Locale.getDefault()).contains(searchText) ||
+                        user.email.lowercase(Locale.getDefault()).contains(searchText)
             }
         }
 
         userAdapter.submitList(filteredUsers)
 
         if (filteredUsers.isEmpty()) {
+
             binding.tvEmptyUsers.text =
                 if (searchText.isEmpty()) {
                     "No other users found yet."
@@ -210,16 +216,18 @@ class HomeActivity : ComponentActivity() {
                 }
 
             binding.tvEmptyUsers.visibility = View.VISIBLE
+
         } else {
             binding.tvEmptyUsers.visibility = View.GONE
         }
     }
 
     private fun openLogin() {
-        val intent = Intent(this, LoginActivity::class.java)
-        intent.flags =
-            Intent.FLAG_ACTIVITY_NEW_TASK or
+
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
 
         startActivity(intent)
         finish()

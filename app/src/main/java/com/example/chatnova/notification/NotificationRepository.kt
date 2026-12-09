@@ -12,21 +12,76 @@ object NotificationRepository {
     private const val TAG = "ChatNovaPush"
 
     private const val SERVER_URL =
-        "https://chatnovanotificationserver.onrender.com"
+        "https://chatnova-notification-server.onrender.com"
 
     private val executor = Executors.newSingleThreadExecutor()
+
+    // --------------------------------------------------
+    // MESSAGE NOTIFICATION
+    // --------------------------------------------------
 
     fun sendMessageNotification(
         chatId: String,
         messageId: String
     ) {
-
         if (chatId.isBlank() || messageId.isBlank()) {
             Log.e(TAG, "Invalid chat or message ID.")
             return
         }
 
-        val currentUser = FirebaseAuth.getInstance().currentUser
+        sendRequest(
+            endpoint = "/send-message-notification",
+            body = JSONObject()
+                .put("chatId", chatId)
+                .put("messageId", messageId)
+        )
+    }
+
+    // --------------------------------------------------
+    // INCOMING CALL NOTIFICATION
+    // --------------------------------------------------
+
+    fun sendCallNotification(callId: String) {
+        if (callId.isBlank()) {
+            Log.e(TAG, "Invalid call ID.")
+            return
+        }
+
+        sendRequest(
+            endpoint = "/send-call-notification",
+            body = JSONObject()
+                .put("callId", callId)
+        )
+    }
+
+    // --------------------------------------------------
+    // CALL STATUS NOTIFICATION
+    // --------------------------------------------------
+
+    fun sendCallStatusNotification(callId: String) {
+        if (callId.isBlank()) {
+            Log.e(TAG, "Invalid call ID.")
+            return
+        }
+
+        sendRequest(
+            endpoint = "/send-call-status-notification",
+            body = JSONObject()
+                .put("callId", callId)
+        )
+    }
+
+    // --------------------------------------------------
+    // COMMON HTTP REQUEST
+    // --------------------------------------------------
+
+    private fun sendRequest(
+        endpoint: String,
+        body: JSONObject
+    ) {
+
+        val currentUser =
+            FirebaseAuth.getInstance().currentUser
 
         if (currentUser == null) {
             Log.e(TAG, "No authenticated user.")
@@ -49,17 +104,18 @@ object NotificationRepository {
 
                     try {
 
-                        val url = URL(
-                            "$SERVER_URL/send-message-notification"
-                        )
+                        val url = URL("$SERVER_URL$endpoint")
 
                         connection =
                             url.openConnection() as HttpURLConnection
 
                         connection.apply {
+
                             requestMethod = "POST"
+
                             connectTimeout = 20000
                             readTimeout = 90000
+
                             doOutput = true
 
                             setRequestProperty(
@@ -73,18 +129,16 @@ object NotificationRepository {
                             )
                         }
 
-                        val requestBody = JSONObject()
-                            .put("chatId", chatId)
-                            .put("messageId", messageId)
-                            .toString()
-
                         connection.outputStream.use { output ->
+
                             output.write(
-                                requestBody.toByteArray(Charsets.UTF_8)
+                                body.toString()
+                                    .toByteArray(Charsets.UTF_8)
                             )
                         }
 
-                        val responseCode = connection.responseCode
+                        val responseCode =
+                            connection.responseCode
 
                         val responseStream =
                             if (responseCode in 200..299) {
@@ -94,22 +148,23 @@ object NotificationRepository {
                             }
 
                         val responseText =
-                            responseStream?.bufferedReader()?.use {
-                                it.readText()
-                            }.orEmpty()
+                            responseStream
+                                ?.bufferedReader()
+                                ?.use { it.readText() }
+                                .orEmpty()
 
                         if (responseCode in 200..299) {
 
                             Log.d(
                                 TAG,
-                                "Notification request completed: $responseText"
+                                "$endpoint successful: $responseText"
                             )
 
                         } else {
 
                             Log.e(
                                 TAG,
-                                "Notification request failed. HTTP $responseCode: $responseText"
+                                "$endpoint failed. HTTP $responseCode: $responseText"
                             )
                         }
 
@@ -117,11 +172,12 @@ object NotificationRepository {
 
                         Log.e(
                             TAG,
-                            "Notification request error.",
+                            "Request error: $endpoint",
                             exception
                         )
 
                     } finally {
+
                         connection?.disconnect()
                     }
                 }
@@ -130,7 +186,7 @@ object NotificationRepository {
 
                 Log.e(
                     TAG,
-                    "Firebase authentication token error.",
+                    "Firebase token error.",
                     error
                 )
             }

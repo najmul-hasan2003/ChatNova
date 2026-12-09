@@ -1,79 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="@color/background"
-    android:fillViewport="true">
+    android:padding="20dp">
 
-    <LinearLayout
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="wrap_content"
+        android:layout_height="45dp"
+        android:backgroundTint="@color/surface"
+        android:drawableStart="@drawable/ic_arrow_back"
+        android:drawablePadding="7dp"
+        android:text="Back"
+        android:textAllCaps="false"
+        android:textColor="@color/text_primary" />
+
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="22dp">
+        android:layout_marginTop="25dp"
+        android:text="Create New Group"
+        android:textColor="@color/text_primary"
+        android:textSize="25sp"
+        android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="← Back"
-            android:textAllCaps="false" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text="Give your group a name and select members."
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Create New Group"
-            android:textColor="@color/primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+    <EditText
+        android:id="@+id/etGroupName"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_marginTop="25dp"
+        android:background="@drawable/bg_input"
+        android:hint="Enter group name"
+        android:paddingHorizontal="15dp"
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_secondary" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Give your group a name."
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+    <Button
+        android:id="@+id/btnSelectMembers"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="18dp"
+        android:backgroundTint="@color/surface"
+        android:text="Select Group Members"
+        android:textAllCaps="false"
+        android:textColor="@color/primary" />
 
-        <EditText
-            android:id="@+id/etGroupName"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="22dp"
-            android:background="@drawable/bg_input"
-            android:hint="Enter group name"
-            android:inputType="textCapSentences"
-            android:maxLength="40"
-            android:paddingHorizontal="15dp"
-            android:singleLine="true"
-            android:textColor="@color/text_primary" />
+    <TextView
+        android:id="@+id/tvSelectedMembers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_surface_card"
+        android:padding="15dp"
+        android:text="No members selected"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/btnSelectMembers"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="20dp"
-            android:text="Select Members"
-            android:textAllCaps="false" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
-        <TextView
-            android:id="@+id/tvSelectedMembers"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="No members selected"
-            android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
+    <Button
+        android:id="@+id/btnCreateGroup"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:backgroundTint="@color/primary"
+        android:text="Create Group"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnCreateGroup"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="30dp"
-            android:backgroundTint="@color/primary"
-            android:text="Create Group"
-            android:textAllCaps="false"
-            android:textColor="@color/white" />
-
-    </LinearLayout>
-</ScrollView>
+</LinearLayout>

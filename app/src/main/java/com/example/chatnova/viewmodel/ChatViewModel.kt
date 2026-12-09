@@ -19,12 +19,21 @@ class ChatViewModel : ViewModel() {
 
     private var messageListener: ListenerRegistration? = null
 
+    private var readReceiptsEnabled = true
+    private var activeChatId = ""
+    private var activeUid = ""
+
     fun startListening(
         chatId: String,
-        currentUid: String
+        currentUid: String,
+        readReceiptsEnabled: Boolean = true
     ) {
 
         if (messageListener != null) return
+
+        activeChatId = chatId
+        activeUid = currentUid
+        this.readReceiptsEnabled = readReceiptsEnabled
 
         messageListener = repository.listenMessages(
             chatId = chatId,
@@ -33,15 +42,19 @@ class ChatViewModel : ViewModel() {
 
                 _messages.postValue(messageList)
 
+                // Delivered status remains active.
                 repository.markMessagesDelivered(
                     chatId,
                     currentUid
                 )
 
-                repository.markMessagesSeen(
-                    chatId,
-                    currentUid
-                )
+                // Seen status follows Privacy Settings.
+                if (this.readReceiptsEnabled) {
+                    repository.markMessagesSeen(
+                        chatId,
+                        currentUid
+                    )
+                }
             },
 
             onError = { message ->
@@ -50,7 +63,24 @@ class ChatViewModel : ViewModel() {
         )
     }
 
-    // Send normal, reply or forwarded message
+    fun setReadReceiptsEnabled(enabled: Boolean) {
+
+        val wasEnabled = readReceiptsEnabled
+        readReceiptsEnabled = enabled
+
+        if (
+            !wasEnabled &&
+            enabled &&
+            activeChatId.isNotBlank() &&
+            activeUid.isNotBlank()
+        ) {
+            repository.markMessagesSeen(
+                activeChatId,
+                activeUid
+            )
+        }
+    }
+
     fun sendMessage(
         chatId: String,
         participants: List<String>,
@@ -81,6 +111,9 @@ class ChatViewModel : ViewModel() {
     fun stopListening() {
         messageListener?.remove()
         messageListener = null
+
+        activeChatId = ""
+        activeUid = ""
     }
 
     override fun onCleared() {

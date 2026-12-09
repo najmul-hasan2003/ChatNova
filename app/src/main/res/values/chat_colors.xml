@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chat_sent_bubble">#536DFE</color>
+    <color name="chat_sent_text">#FFFFFF</color>
+    <color name="chat_sent_secondary">#E3E8FF</color>
+</resources>

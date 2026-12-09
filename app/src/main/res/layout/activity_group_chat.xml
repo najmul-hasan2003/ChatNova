@@ -1,29 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="@color/background"
-    android:orientation="vertical">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/primary"
+        android:layout_height="64dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp">
+        android:background="@drawable/bg_surface_card"
+        android:paddingHorizontal="10dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
+            android:gravity="center"
             android:text="←"
-            android:textAllCaps="false" />
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
+            android:includeFontPadding="false"
+            app:backgroundTint="@color/surface"
+            app:cornerRadius="14dp"
+            app:strokeColor="@color/primary"
+            app:strokeWidth="1dp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="9dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -32,8 +45,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Group Name"
-                android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -41,37 +54,43 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="0 members"
-                android:textColor="@color/white"
-                android:textSize="12sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
 
         </LinearLayout>
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMembers"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Members"
-            android:textAllCaps="false" />
+            android:layout_width="45dp"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:text="⋮"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            app:backgroundTint="@color/input_background"
+            app:cornerRadius="13dp" />
 
     </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:layout_marginTop="10dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvGroupMessages"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="8dp" />
+            android:paddingBottom="10dp" />
 
         <ProgressBar
             android:id="@+id/progressGroupMessages"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:indeterminateTint="@color/primary"
             android:visibility="gone" />
 
         <TextView
@@ -80,41 +99,43 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="No messages yet. Say hello!"
+            android:text="Start the group conversation"
             android:textColor="@color/text_secondary"
+            android:textSize="14sp"
             android:visibility="gone" />
 
     </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:layout_height="56dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="10dp">
+        android:background="@drawable/bg_chat_composer"
+        android:paddingHorizontal="10dp">
 
         <EditText
             android:id="@+id/etGroupMessage"
             android:layout_width="0dp"
-            android:layout_height="50dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_input"
-            android:hint="Type a group message..."
-            android:inputType="textCapSentences|textMultiLine"
-            android:maxLength="4000"
-            android:maxLines="3"
-            android:paddingHorizontal="12dp" />
+            android:background="@android:color/transparent"
+            android:hint="Message the group..."
+            android:paddingHorizontal="10dp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary"
+            android:textSize="14sp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSendGroupMessage"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="@color/primary"
-            android:text="Send"
-            android:textAllCaps="false"
-            android:textColor="@color/white" />
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:text="➤"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            app:backgroundTint="@color/primary"
+            app:cornerRadius="15dp" />
 
     </LinearLayout>
 

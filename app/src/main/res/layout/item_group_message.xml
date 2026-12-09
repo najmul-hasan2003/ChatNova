@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingHorizontal="8dp"
-    android:paddingVertical="4dp">
+    android:paddingHorizontal="7dp"
+    android:paddingVertical="5dp">
 
     <LinearLayout
         android:id="@+id/messageContainer"
@@ -17,10 +17,11 @@
             android:id="@+id/messageBubble"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_group_message_sent"
             android:maxWidth="300dp"
             android:orientation="vertical"
-            android:padding="11dp">
+            android:background="@drawable/bg_group_message_sent"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="11dp">
 
             <TextView
                 android:id="@+id/tvSenderName"
@@ -45,11 +46,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="6dp"
                 android:text="10:30 AM"
                 android:textColor="@color/text_secondary"
                 android:textSize="10sp" />
 
         </LinearLayout>
+
     </LinearLayout>
+
 </LinearLayout>

@@ -4,26 +4,29 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="6dp"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="2dp">
+    android:layout_marginBottom="10dp"
+    app:cardBackgroundColor="@color/surface"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/border"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="82dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="14dp">
+        android:paddingHorizontal="16dp">
 
         <TextView
             android:id="@+id/tvUserInitial"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/bg_home_avatar"
             android:gravity="center"
             android:text="U"
-            android:textSize="20sp"
+            android:textColor="@color/primary"
+            android:textSize="19sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -38,8 +41,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="User Name"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/tvUserEmail"
@@ -47,19 +53,22 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="user@email.com"
-                android:textSize="13sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <View
                     android:id="@+id/tvUserStatusDot"
-                    android:layout_width="9dp"
-                    android:layout_height="9dp"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
                     android:background="@drawable/bg_status_dot" />
 
                 <TextView
@@ -67,26 +76,26 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Checking status..."
-                    android:textSize="12sp" />
+                    android:text="Offline"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
 
             </LinearLayout>
 
         </LinearLayout>
 
-        <!-- Unread Message Badge -->
         <TextView
             android:id="@+id/tvUnreadCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="24dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:paddingVertical="4dp"
+            android:minWidth="23dp"
+            android:minHeight="23dp"
             android:background="@drawable/bg_unread_badge"
+            android:gravity="center"
+            android:padding="5dp"
             android:text="1"
-            android:textColor="@android:color/white"
-            android:textSize="12sp"
+            android:textColor="@color/white"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
 

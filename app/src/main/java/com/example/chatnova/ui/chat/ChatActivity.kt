@@ -22,10 +22,12 @@ import com.example.chatnova.data.repository.PresenceRepository
 import com.example.chatnova.data.repository.ReactionRepository
 import com.example.chatnova.data.repository.TypingRepository
 import com.example.chatnova.data.repository.UserRepository
+import com.example.chatnova.data.repository.UserSettingsRepository
 import com.example.chatnova.databinding.ActivityChatBinding
 import com.example.chatnova.viewmodel.ChatViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
+import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,9 +42,13 @@ class ChatActivity : ComponentActivity() {
     private val typingRepository = TypingRepository()
     private val userRepository = UserRepository()
     private val reactionRepository = ReactionRepository()
+    private val userSettingsRepository = UserSettingsRepository()
 
     private var presenceListener: ValueEventListener? = null
     private var typingListener: ValueEventListener? = null
+
+    private var mySettingsListener: ListenerRegistration? = null
+    private var otherSettingsListener: ListenerRegistration? = null
 
     private var currentUid = ""
     private var otherUid = ""
@@ -51,6 +57,17 @@ class ChatActivity : ComponentActivity() {
     private var chatId = ""
 
     private var replyingTo: ChatMessage? = null
+
+    private var myReadReceiptsEnabled = true
+    private var myTypingEnabled = true
+
+    private var otherTypingEnabled = true
+    private var otherShowOnlineStatus = true
+    private var otherShowLastSeen = true
+
+    private var chatSessionStarted = false
+
+    private var latestPresenceStatus: PresenceStatus? = null
 
     private val typingHandler = Handler(Looper.getMainLooper())
     private var typingRunnable: Runnable? = null
@@ -97,7 +114,12 @@ class ChatActivity : ComponentActivity() {
         otherEmail = intent.getStringExtra("otherUserEmail").orEmpty()
 
         if (otherUid.isBlank() || otherUid == currentUid) {
-            Toast.makeText(this, "Invalid chat user.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Invalid chat user.",
+                Toast.LENGTH_SHORT
+            ).show()
+
             finish()
             return
         }
@@ -112,7 +134,10 @@ class ChatActivity : ComponentActivity() {
         binding.tvTypingIndicator.visibility = View.GONE
         binding.layoutReplyPreview.visibility = View.GONE
 
-        chatId = ChatRepository().createChatId(currentUid, otherUid)
+        chatId = ChatRepository().createChatId(
+            currentUid,
+            otherUid
+        )
 
         viewModel = ViewModelProvider(this)[ChatViewModel::class.java]
 
@@ -164,7 +189,11 @@ class ChatActivity : ComponentActivity() {
         viewModel.error.observe(this) { error ->
 
             if (!error.isNullOrBlank()) {
-                Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this,
+                    error,
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -216,7 +245,13 @@ class ChatActivity : ComponentActivity() {
     private fun showMessageOptions(message: ChatMessage) {
 
         val options = if (message.senderId == currentUid) {
-            arrayOf("Reply", "Forward", "React", "Edit Message", "Delete Message")
+            arrayOf(
+                "Reply",
+                "Forward",
+                "React",
+                "Edit Message",
+                "Delete Message"
+            )
         } else {
             arrayOf("Reply", "Forward", "React")
         }
@@ -346,6 +381,7 @@ class ChatActivity : ComponentActivity() {
                             "No users available to forward.",
                             Toast.LENGTH_SHORT
                         ).show()
+
                         return@runOnUiThread
                     }
 
@@ -365,7 +401,11 @@ class ChatActivity : ComponentActivity() {
 
             onError = { error ->
                 runOnUiThread {
-                    Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this,
+                        error,
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         )
@@ -452,8 +492,11 @@ class ChatActivity : ComponentActivity() {
                                 runOnUiThread {
                                     Toast.makeText(
                                         this@ChatActivity,
-                                        if (success) "Message updated."
-                                        else error ?: "Message update failed.",
+                                        if (success) {
+                                            "Message updated."
+                                        } else {
+                                            error ?: "Message update failed."
+                                        },
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -484,8 +527,11 @@ class ChatActivity : ComponentActivity() {
                     runOnUiThread {
                         Toast.makeText(
                             this@ChatActivity,
-                            if (success) "Message deleted."
-                            else error ?: "Message deletion failed.",
+                            if (success) {
+                                "Message deleted."
+                            } else {
+                                error ?: "Message deletion failed."
+                            },
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -511,28 +557,42 @@ class ChatActivity : ComponentActivity() {
             },
 
             onError = { error ->
-                android.util.Log.e("ChatActivity", "Presence error: $error")
+                android.util.Log.e(
+                    "ChatActivity",
+                    "Presence error: $error"
+                )
             }
         )
     }
 
     private fun updatePresenceUI(status: PresenceStatus) {
 
-        if (status.online) {
+        latestPresenceStatus = status
+
+        if (status.online && otherShowOnlineStatus) {
 
             binding.tvChatStatus.text = "Online"
 
             binding.tvChatStatusDot.backgroundTintList =
-                ColorStateList.valueOf(Color.parseColor("#4CAF50"))
+                ColorStateList.valueOf(
+                    Color.parseColor("#4CAF50")
+                )
+
+        } else if (
+            !status.online &&
+            otherShowLastSeen &&
+            status.lastSeen > 0L
+        ) {
+
+            binding.tvChatStatus.text =
+                "Last seen: ${formatLastSeen(status.lastSeen)}"
+
+            binding.tvChatStatusDot.backgroundTintList =
+                ColorStateList.valueOf(Color.LTGRAY)
 
         } else {
 
-            binding.tvChatStatus.text =
-                if (status.lastSeen > 0L) {
-                    "Last seen: ${formatLastSeen(status.lastSeen)}"
-                } else {
-                    "Offline"
-                }
+            binding.tvChatStatus.text = "Offline"
 
             binding.tvChatStatusDot.backgroundTintList =
                 ColorStateList.valueOf(Color.LTGRAY)
@@ -559,7 +619,11 @@ class ChatActivity : ComponentActivity() {
     // Typing
     private fun startTypingListener() {
 
-        if (typingListener != null || otherUid.isBlank()) return
+        if (
+            typingListener != null ||
+            otherUid.isBlank() ||
+            !otherTypingEnabled
+        ) return
 
         typingListener = typingRepository.listenTypingStatus(
             chatId = chatId,
@@ -572,16 +636,27 @@ class ChatActivity : ComponentActivity() {
                     if (!isFinishing && !isDestroyed) {
 
                         binding.tvTypingIndicator.visibility =
-                            if (isTyping) View.VISIBLE else View.GONE
+                            if (isTyping && otherTypingEnabled) {
+                                View.VISIBLE
+                            } else {
+                                View.GONE
+                            }
 
                         binding.tvTypingIndicator.text =
-                            if (isTyping) "$otherName is typing..." else ""
+                            if (isTyping && otherTypingEnabled) {
+                                "$otherName is typing..."
+                            } else {
+                                ""
+                            }
                     }
                 }
             },
 
             onError = { error ->
-                android.util.Log.e("ChatActivity", "Typing listener error: $error")
+                android.util.Log.e(
+                    "ChatActivity",
+                    "Typing listener error: $error"
+                )
             }
         )
     }
@@ -604,6 +679,11 @@ class ChatActivity : ComponentActivity() {
 
         if (chatId.isBlank() || currentUid.isBlank()) return
 
+        if (!myTypingEnabled) {
+            stopMyTypingStatus()
+            return
+        }
+
         typingRunnable?.let {
             typingHandler.removeCallbacks(it)
         }
@@ -611,7 +691,12 @@ class ChatActivity : ComponentActivity() {
         if (isTyping) {
 
             if (!typingActive) {
-                typingRepository.setTypingStatus(chatId, currentUid, true)
+                typingRepository.setTypingStatus(
+                    chatId,
+                    currentUid,
+                    true
+                )
+
                 typingActive = true
             }
 
@@ -619,7 +704,10 @@ class ChatActivity : ComponentActivity() {
                 stopMyTypingStatus()
             }
 
-            typingHandler.postDelayed(typingRunnable!!, 1500L)
+            typingHandler.postDelayed(
+                typingRunnable!!,
+                1500L
+            )
 
         } else {
             stopMyTypingStatus()
@@ -635,21 +723,124 @@ class ChatActivity : ComponentActivity() {
         typingRunnable = null
 
         if (typingActive) {
-            typingRepository.clearTypingStatus(chatId, currentUid)
+            typingRepository.clearTypingStatus(
+                chatId,
+                currentUid
+            )
+
             typingActive = false
         }
+    }
+
+    // Privacy Settings listeners
+    private fun startPrivacySettingsListeners() {
+
+        mySettingsListener?.remove()
+        otherSettingsListener?.remove()
+
+        mySettingsListener = userSettingsRepository.listenSettings(
+            uid = currentUid,
+
+            onChanged = { settings ->
+
+                runOnUiThread {
+
+                    if (isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
+
+                    myReadReceiptsEnabled = settings.readReceipts
+                    myTypingEnabled = settings.typingIndicator
+
+                    if (!myTypingEnabled) {
+                        stopMyTypingStatus()
+                    }
+
+                    if (!chatSessionStarted) {
+
+                        viewModel.startListening(
+                            chatId = chatId,
+                            currentUid = currentUid,
+                            readReceiptsEnabled = settings.readReceipts
+                        )
+
+                        chatSessionStarted = true
+
+                    } else {
+
+                        viewModel.setReadReceiptsEnabled(
+                            settings.readReceipts
+                        )
+                    }
+                }
+            },
+
+            onError = { error ->
+
+                android.util.Log.e(
+                    "ChatActivity",
+                    "My settings error: $error"
+                )
+
+                runOnUiThread {
+
+                    if (!chatSessionStarted && !isFinishing && !isDestroyed) {
+
+                        viewModel.startListening(
+                            chatId = chatId,
+                            currentUid = currentUid,
+                            readReceiptsEnabled = true
+                        )
+
+                        chatSessionStarted = true
+                    }
+                }
+            }
+        )
+
+        otherSettingsListener = userSettingsRepository.listenSettings(
+            uid = otherUid,
+
+            onChanged = { settings ->
+
+                runOnUiThread {
+
+                    if (isFinishing || isDestroyed) {
+                        return@runOnUiThread
+                    }
+
+                    otherTypingEnabled = settings.typingIndicator
+                    otherShowOnlineStatus = settings.showOnlineStatus
+                    otherShowLastSeen = settings.showLastSeen
+
+                    latestPresenceStatus?.let {
+                        updatePresenceUI(it)
+                    }
+
+                    if (otherTypingEnabled) {
+                        startTypingListener()
+                    } else {
+                        stopTypingListener()
+                    }
+                }
+            },
+
+            onError = { error ->
+
+                android.util.Log.e(
+                    "ChatActivity",
+                    "Other settings error: $error"
+                )
+            }
+        )
     }
 
     override fun onStart() {
         super.onStart()
 
-        if (::viewModel.isInitialized && chatId.isNotBlank()) {
-            viewModel.startListening(chatId, currentUid)
-        }
-
         if (otherUid.isNotBlank()) {
             startPresenceListener()
-            startTypingListener()
+            startPrivacySettingsListeners()
         }
     }
 
@@ -658,6 +849,14 @@ class ChatActivity : ComponentActivity() {
         stopMyTypingStatus()
         stopPresenceListener()
         stopTypingListener()
+
+        mySettingsListener?.remove()
+        mySettingsListener = null
+
+        otherSettingsListener?.remove()
+        otherSettingsListener = null
+
+        chatSessionStarted = false
 
         if (::viewModel.isInitialized) {
             viewModel.stopListening()

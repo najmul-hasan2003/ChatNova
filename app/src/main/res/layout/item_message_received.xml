@@ -1,40 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:gravity="start"
+    android:orientation="vertical"
     android:paddingVertical="5dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:maxWidth="300dp"
         android:orientation="vertical"
-        android:padding="12dp"
-        android:background="@drawable/bg_input">
+        android:background="@drawable/bg_message_received"
+        android:paddingHorizontal="15dp"
+        android:paddingVertical="11dp">
 
         <TextView
             android:id="@+id/tvForwardedLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="↗ Forwarded"
-            android:textSize="10sp"
+            android:text="Forwarded"
             android:textColor="@color/text_secondary"
-            android:visibility="gone"/>
+            android:textSize="10sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvReplyTo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="6dp"
-            android:background="#18000000"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_message_reply"
+            android:padding="7dp"
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:visibility="gone"/>
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvMessageText"
@@ -42,7 +40,7 @@
             android:layout_height="wrap_content"
             android:maxWidth="280dp"
             android:textColor="@color/text_primary"
-            android:textSize="15sp"/>
+            android:textSize="15sp" />
 
     </LinearLayout>
 
@@ -50,13 +48,12 @@
         android:id="@+id/tvReactions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:paddingHorizontal="9dp"
-        android:paddingVertical="4dp"
-        android:background="@drawable/bg_input"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_chat_reaction"
+        android:padding="6dp"
         android:textColor="@color/text_primary"
         android:textSize="13sp"
-        android:visibility="gone"/>
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/tvMessageTime"
@@ -64,6 +61,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
         android:textColor="@color/text_secondary"
-        android:textSize="10sp"/>
+        android:textSize="10sp" />
 
 </LinearLayout>

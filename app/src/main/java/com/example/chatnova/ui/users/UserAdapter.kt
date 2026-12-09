@@ -10,6 +10,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.model.PresenceStatus
 import com.example.chatnova.data.repository.PresenceRepository
+import com.example.chatnova.data.repository.UserPrivacySettings
+import com.example.chatnova.data.repository.UserSettingsRepository
 import com.example.chatnova.databinding.ItemUserBinding
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FirebaseFirestore
@@ -26,10 +28,14 @@ class UserAdapter(
     private val users = mutableListOf<ChatUser>()
 
     private val presenceRepository = PresenceRepository()
+    private val userSettingsRepository = UserSettingsRepository()
     private val firestore = FirebaseFirestore.getInstance()
 
     private val statusMap = mutableMapOf<String, PresenceStatus>()
     private val unreadCountMap = mutableMapOf<String, Int>()
+
+    private val privacySettingsMap =
+        mutableMapOf<String, UserPrivacySettings>()
 
     private val presenceListeners =
         mutableMapOf<String, ValueEventListener>()
@@ -38,6 +44,9 @@ class UserAdapter(
         mutableMapOf<String, ListenerRegistration>()
 
     private val unreadMessageListeners =
+        mutableMapOf<String, ListenerRegistration>()
+
+    private val privacySettingsListeners =
         mutableMapOf<String, ListenerRegistration>()
 
     inner class UserViewHolder(
@@ -86,13 +95,14 @@ class UserAdapter(
             binding.tvUserStatus.text = "Checking status..."
             setDotColor(binding.tvUserStatusDot, Color.GRAY)
         } else {
-            showStatus(binding, status)
+            showStatus(binding, user.uid, status)
         }
 
         // Unread message count
         showUnreadCount(binding, user.uid)
 
         startStatusListener(user.uid)
+        startPrivacySettingsListener(user.uid)
         startUnreadListener(user.uid)
     }
 
@@ -130,10 +140,14 @@ class UserAdapter(
 
     private fun showStatus(
         binding: ItemUserBinding,
+        uid: String,
         status: PresenceStatus
     ) {
 
-        if (status.online) {
+        val privacy =
+            privacySettingsMap[uid] ?: UserPrivacySettings()
+
+        if (status.online && privacy.showOnlineStatus) {
 
             binding.tvUserStatus.text = "Online"
 
@@ -142,17 +156,60 @@ class UserAdapter(
                 Color.parseColor("#16A34A")
             )
 
-        } else {
+        } else if (
+            !status.online &&
+            privacy.showLastSeen &&
+            status.lastSeen > 0L
+        ) {
 
             binding.tvUserStatus.text =
-                if (status.lastSeen > 0L) {
-                    "Last seen: ${formatLastSeen(status.lastSeen)}"
-                } else {
-                    "Offline"
+                "Last seen: ${formatLastSeen(status.lastSeen)}"
+
+            setDotColor(
+                binding.tvUserStatusDot,
+                Color.GRAY
+            )
+
+        } else {
+
+            binding.tvUserStatus.text = "Offline"
+
+            setDotColor(
+                binding.tvUserStatusDot,
+                Color.GRAY
+            )
+        }
+    }
+
+    private fun startPrivacySettingsListener(uid: String) {
+
+        if (privacySettingsListeners.containsKey(uid)) return
+
+        val listener = userSettingsRepository.listenSettings(
+            uid = uid,
+
+            onChanged = { settings ->
+
+                privacySettingsMap[uid] = settings
+
+                val index = users.indexOfFirst {
+                    it.uid == uid
                 }
 
-            setDotColor(binding.tvUserStatusDot, Color.GRAY)
-        }
+                if (index != -1) {
+                    notifyItemChanged(index)
+                }
+            },
+
+            onError = { error ->
+                Log.e(
+                    "UserAdapter",
+                    "Privacy settings error: $error"
+                )
+            }
+        )
+
+        privacySettingsListeners[uid] = listener
     }
 
     private fun setDotColor(view: View, color: Int) {
@@ -174,7 +231,12 @@ class UserAdapter(
     // ------------------------------------
 
     private fun createChatId(otherUid: String): String {
-        val sortedUids = listOf(currentUid, otherUid).sorted()
+
+        val sortedUids = listOf(
+            currentUid,
+            otherUid
+        ).sorted()
+
         return "chat_${sortedUids[0]}_${sortedUids[1]}"
     }
 
@@ -192,7 +254,10 @@ class UserAdapter(
         val chatListener = chatRef.addSnapshotListener { document, error ->
 
             if (error != null) {
-                Log.e("UserAdapter", "Chat listener error: ${error.message}")
+                Log.e(
+                    "UserAdapter",
+                    "Chat listener error: ${error.message}"
+                )
                 return@addSnapshotListener
             }
 
@@ -269,6 +334,7 @@ class UserAdapter(
             binding.tvUnreadCount.visibility = View.VISIBLE
 
         } else {
+
             binding.tvUnreadCount.visibility = View.GONE
         }
     }
@@ -297,13 +363,19 @@ class UserAdapter(
         val removedUids = (
                 presenceListeners.keys +
                         chatDocumentListeners.keys +
-                        unreadMessageListeners.keys
-                ).filter { it !in newUids }.toSet()
+                        unreadMessageListeners.keys +
+                        privacySettingsListeners.keys
+                ).filter {
+                it !in newUids
+            }.toSet()
 
         removedUids.forEach { uid ->
 
             presenceListeners[uid]?.let { listener ->
-                presenceRepository.removeStatusListener(uid, listener)
+                presenceRepository.removeStatusListener(
+                    uid,
+                    listener
+                )
             }
 
             presenceListeners.remove(uid)
@@ -314,8 +386,12 @@ class UserAdapter(
             unreadMessageListeners[uid]?.remove()
             unreadMessageListeners.remove(uid)
 
+            privacySettingsListeners[uid]?.remove()
+            privacySettingsListeners.remove(uid)
+
             statusMap.remove(uid)
             unreadCountMap.remove(uid)
+            privacySettingsMap.remove(uid)
         }
 
         users.clear()
@@ -334,7 +410,10 @@ class UserAdapter(
         super.onDetachedFromRecyclerView(recyclerView)
 
         presenceListeners.forEach { (uid, listener) ->
-            presenceRepository.removeStatusListener(uid, listener)
+            presenceRepository.removeStatusListener(
+                uid,
+                listener
+            )
         }
 
         presenceListeners.clear()
@@ -342,14 +421,23 @@ class UserAdapter(
         chatDocumentListeners.values.forEach {
             it.remove()
         }
+
         chatDocumentListeners.clear()
 
         unreadMessageListeners.values.forEach {
             it.remove()
         }
+
         unreadMessageListeners.clear()
+
+        privacySettingsListeners.values.forEach {
+            it.remove()
+        }
+
+        privacySettingsListeners.clear()
 
         statusMap.clear()
         unreadCountMap.clear()
+        privacySettingsMap.clear()
     }
 }

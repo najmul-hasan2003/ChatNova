@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     id("com.google.gms.google-services")
@@ -9,6 +10,7 @@ android {
     compileSdk {
         version = release(37)
     }
+
     buildFeatures {
         viewBinding = true
     }
@@ -59,12 +61,13 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-database")
-
-    // Firebase Cloud Messaging
     implementation("com.google.firebase:firebase-messaging")
 
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.lifecycle:lifecycle-process:2.11.1")
+
+    // WebRTC Audio and Video Calling
+    implementation("io.github.webrtc-sdk:android:150.7871.10")
 
     testImplementation(libs.junit)
 
