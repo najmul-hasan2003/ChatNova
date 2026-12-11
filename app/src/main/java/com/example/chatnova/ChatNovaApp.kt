@@ -1,6 +1,7 @@
 package com.example.chatnova
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -22,6 +23,16 @@ class ChatNovaApp : Application(), DefaultLifecycleObserver {
 
     override fun onCreate() {
         super<Application>.onCreate()
+
+        val savedTheme = getSharedPreferences("appearance", MODE_PRIVATE)
+            .getString("theme_mode", "system")
+        AppCompatDelegate.setDefaultNightMode(
+            when (savedTheme) {
+                "light" -> AppCompatDelegate.MODE_NIGHT_NO
+                "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        )
 
         // Create notification channel before receiving FCM messages
         NotificationChannelManager.create(this)

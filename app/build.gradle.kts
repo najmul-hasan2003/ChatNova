@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
+    implementation("androidx.core:core-splashscreen:1.2.0")
     implementation(libs.material)
 
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")

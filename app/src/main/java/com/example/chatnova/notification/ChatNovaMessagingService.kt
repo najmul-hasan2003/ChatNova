@@ -8,9 +8,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import com.example.chatnova.ui.call.CallActivity
 import com.example.chatnova.ui.home.HomeActivity
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -119,6 +121,14 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
 
         if (callId.isBlank() || callerUid.isBlank()) return
 
+        // Do not show the sender's own call as an incoming call on another
+        // device signed into the same account.
+        if (FirebaseAuth.getInstance().currentUser?.uid == callerUid) {
+            getSystemService(NotificationManager::class.java)
+                .cancel(callId.hashCode())
+            return
+        }
+
         NotificationChannelManager.create(this)
 
         val title = message.notification?.title
@@ -153,16 +163,28 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
                     PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(
+        val acceptIntent = Intent(intent).putExtra(CallActivity.EXTRA_NOTIFICATION_ACCEPT, true)
+        val acceptPendingIntent = PendingIntent.getActivity(
+            this,
+            callId.hashCode() + 1,
+            acceptIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val declineIntent = Intent(intent).putExtra(CallActivity.EXTRA_NOTIFICATION_DECLINE, true)
+        val declinePendingIntent = PendingIntent.getActivity(
+            this,
+            callId.hashCode() + 2,
+            declineIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(
             this,
             NotificationChannelManager.CALL_CHANNEL_ID
         )
-            .setSmallIcon(android.R.drawable.sym_call_incoming)
+            .setSmallIcon(com.example.chatnova.R.drawable.ic_call_audio)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(body)
-            )
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -170,7 +192,24 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
             .setOngoing(true)
             .setFullScreenIntent(pendingIntent, true)
             .setContentIntent(pendingIntent)
-            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val caller = Person.Builder()
+                .setName(callerName)
+                .setImportant(true)
+                .build()
+            builder.setStyle(
+                NotificationCompat.CallStyle.forIncomingCall(
+                    caller,
+                    declinePendingIntent,
+                    acceptPendingIntent
+                ).setIsVideo(callType == "VIDEO")
+            )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        }
+
+        val notification = builder.build()
 
         getSystemService(NotificationManager::class.java)
             .notify(callId.hashCode(), notification)
@@ -184,6 +223,9 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
 
         val status = data["status"] ?: "Call Update"
         val callId = data["callId"].orEmpty()
+
+        if (status.equals("ACCEPTED", ignoreCase = true)) return
+        if (status.uppercase() !in setOf("ENDED", "REJECTED", "MISSED", "BUSY")) return
 
         val title = message.notification?.title ?: "ChatNova Call"
         val body = message.notification?.body ?: status

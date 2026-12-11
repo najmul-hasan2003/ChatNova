@@ -1,7 +1,9 @@
 package com.example.chatnova.webrtc
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import android.util.Log
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
 import org.webrtc.Camera2Enumerator
@@ -17,8 +19,11 @@ import org.webrtc.RtpReceiver
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
 import org.webrtc.SurfaceTextureHelper
+import org.webrtc.ScreenCapturerAndroid
 import org.webrtc.SurfaceViewRenderer
+import org.webrtc.RendererCommon
 import org.webrtc.VideoSource
+import org.webrtc.VideoSink
 import org.webrtc.VideoTrack
 import org.webrtc.audio.JavaAudioDeviceModule
 
@@ -34,26 +39,30 @@ class WebRtcCallClient(
         fun onError(message: String)
     }
 
-    companion object {
-        private const val AUDIO_TRACK_ID = "chatnova_audio"
-        private const val VIDEO_TRACK_ID = "chatnova_video"
-        private const val STREAM_ID = "chatnova_stream"
-    }
-
     private var factory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
 
     private var eglBase: EglBase? = null
+
     private var audioSource: AudioSource? = null
     private var audioTrack: AudioTrack? = null
 
     private var videoSource: VideoSource? = null
     private var videoTrack: VideoTrack? = null
     private var videoCapturer: CameraVideoCapturer? = null
+    private var screenCapturer: ScreenCapturerAndroid? = null
     private var surfaceTextureHelper: SurfaceTextureHelper? = null
 
     private var localRenderer: SurfaceViewRenderer? = null
     private var remoteRenderer: SurfaceViewRenderer? = null
+    private var localPreviewSink: VideoSink? = null
+
+    companion object {
+        private const val TAG = "ChatNovaPreview"
+        private const val AUDIO_TRACK_ID = "chatnova_audio"
+        private const val VIDEO_TRACK_ID = "chatnova_video"
+        private const val STREAM_ID = "chatnova_stream"
+    }
 
     private var audioManager: AudioManager? = null
 
@@ -62,7 +71,7 @@ class WebRtcCallClient(
     private var speakerEnabled = false
 
     // --------------------------------------------------
-    // INITIALIZE WEBRTC AND PEER CONNECTION
+    // INITIALIZE WEBRTC
     // --------------------------------------------------
 
     fun initialize(
@@ -105,16 +114,53 @@ class WebRtcCallClient(
             localRenderer = localView
             remoteRenderer = remoteView
 
-            localRenderer?.let {
-                it.init(eglBase!!.eglBaseContext, null)
-                it.setEnableHardwareScaler(true)
-                it.setMirror(true)
+            // Renderers are initialized here, but their SurfaceView Z-order is
+            // configured in CallActivity BEFORE setContentView(). Do not change
+            // SurfaceView Z-order after it has been attached to the window.
+            localRenderer?.let { renderer ->
+                renderer.init(
+                    eglBase!!.eglBaseContext,
+                    object : RendererCommon.RendererEvents {
+                        override fun onFirstFrameRendered() {
+                            Log.d(TAG, "LOCAL RENDERER FIRST FRAME RENDERED")
+                        }
+
+                        override fun onFrameResolutionChanged(
+                            videoWidth: Int,
+                            videoHeight: Int,
+                            rotation: Int
+                        ) {
+                            Log.d(TAG, "LOCAL RENDERER SIZE: ${videoWidth}x${videoHeight}, rotation=$rotation")
+                        }
+                    }
+                )
+                renderer.setEnableHardwareScaler(false)
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+                renderer.setMirror(true)
+                Log.d(TAG, "Local SurfaceViewRenderer initialized")
             }
 
-            remoteRenderer?.let {
-                it.init(eglBase!!.eglBaseContext, null)
-                it.setEnableHardwareScaler(true)
-                it.setMirror(false)
+            remoteRenderer?.let { renderer ->
+                renderer.init(
+                    eglBase!!.eglBaseContext,
+                    object : RendererCommon.RendererEvents {
+                        override fun onFirstFrameRendered() {
+                            Log.d(TAG, "REMOTE RENDERER FIRST FRAME RENDERED")
+                        }
+
+                        override fun onFrameResolutionChanged(
+                            videoWidth: Int,
+                            videoHeight: Int,
+                            rotation: Int
+                        ) {
+                            Log.d(TAG, "REMOTE RENDERER SIZE: ${videoWidth}x${videoHeight}, rotation=$rotation")
+                        }
+                    }
+                )
+                renderer.setEnableHardwareScaler(false)
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+                renderer.setMirror(false)
+                Log.d(TAG, "Remote SurfaceViewRenderer initialized")
             }
 
             audioManager =
@@ -128,12 +174,8 @@ class WebRtcCallClient(
                 createVideoTrack()
             }
 
-            // IMPORTANT:
-            // PeerConnection creation requires initialized = true.
             initialized = true
 
-            // Create PeerConnection automatically for both
-            // outgoing and incoming calls.
             if (!createPeerConnection()) {
                 throw IllegalStateException(
                     "Could not create PeerConnection."
@@ -174,12 +216,16 @@ class WebRtcCallClient(
     }
 
     // --------------------------------------------------
-    // CREATE VIDEO TRACK
+    // CREATE LOCAL VIDEO TRACK AND CAMERA PREVIEW
     // --------------------------------------------------
 
     private fun createVideoTrack() {
 
-        val currentFactory = factory ?: return
+        val currentFactory = factory
+            ?: throw IllegalStateException("PeerConnectionFactory unavailable.")
+
+        val renderer = localRenderer
+            ?: throw IllegalStateException("Local video preview renderer is missing.")
 
         videoSource = currentFactory.createVideoSource(false)
 
@@ -193,6 +239,7 @@ class WebRtcCallClient(
 
         var selectedCamera: String? = null
 
+        // Prefer front camera.
         for (name in enumerator.deviceNames) {
             if (enumerator.isFrontFacing(name)) {
                 selectedCamera = name
@@ -200,21 +247,19 @@ class WebRtcCallClient(
             }
         }
 
+        // Use another available camera if front camera is unavailable.
         if (selectedCamera == null) {
             selectedCamera = enumerator.deviceNames.firstOrNull()
         }
 
-        if (selectedCamera == null) {
-            listener.onError("No camera found on this device.")
-            return
-        }
+        val cameraName = selectedCamera
+            ?: throw IllegalStateException("No camera found on this device.")
 
         val capturer =
-            enumerator.createCapturer(selectedCamera, null)
+            enumerator.createCapturer(cameraName, null)
 
         if (capturer !is CameraVideoCapturer) {
-            listener.onError("Could not initialize camera.")
-            return
+            throw IllegalStateException("Could not initialize camera.")
         }
 
         videoCapturer = capturer
@@ -225,8 +270,7 @@ class WebRtcCallClient(
             videoSource!!.capturerObserver
         )
 
-        capturer.startCapture(1280, 720, 24)
-
+        // Create the local video track first.
         videoTrack =
             currentFactory.createVideoTrack(
                 VIDEO_TRACK_ID,
@@ -235,9 +279,14 @@ class WebRtcCallClient(
 
         videoTrack?.setEnabled(true)
 
-        localRenderer?.let { renderer ->
-            videoTrack?.addSink(renderer)
-        }
+        // Attach the renderer directly to the local track so WebRTC delivers
+        // camera frames through its normal VideoSink path.
+        videoTrack?.addSink(renderer)
+        localPreviewSink = renderer
+        Log.d(TAG, "Local preview renderer attached to video track")
+
+        // Start camera only after attaching the preview sink.
+        capturer.startCapture(1280, 720, 24)
 
         videoEnabled = true
     }
@@ -321,12 +370,13 @@ class WebRtcCallClient(
                         val track =
                             receiver.track() as? VideoTrack
 
-                        track?.let {
+                        track?.let { remoteTrack ->
+
                             remoteRenderer?.let { renderer ->
-                                it.addSink(renderer)
+                                remoteTrack.addSink(renderer)
                             }
 
-                            listener.onRemoteVideoTrack(it)
+                            listener.onRemoteVideoTrack(remoteTrack)
                         }
                     }
                 }
@@ -370,7 +420,6 @@ class WebRtcCallClient(
                 override fun onCreateSuccess(
                     description: SessionDescription
                 ) {
-
                     connection.setLocalDescription(
                         object : SdpObserver {
 
@@ -379,9 +428,7 @@ class WebRtcCallClient(
                             }
 
                             override fun onSetFailure(error: String) {
-                                listener.onError(
-                                    "Set local offer failed: $error"
-                                )
+                                listener.onError("Set local offer failed: $error")
                                 callback(null)
                             }
 
@@ -401,9 +448,7 @@ class WebRtcCallClient(
                 override fun onSetSuccess() = Unit
 
                 override fun onCreateFailure(error: String) {
-                    listener.onError(
-                        "Create offer failed: $error"
-                    )
+                    listener.onError("Create offer failed: $error")
                     callback(null)
                 }
 
@@ -436,7 +481,6 @@ class WebRtcCallClient(
                 override fun onCreateSuccess(
                     description: SessionDescription
                 ) {
-
                     connection.setLocalDescription(
                         object : SdpObserver {
 
@@ -445,9 +489,7 @@ class WebRtcCallClient(
                             }
 
                             override fun onSetFailure(error: String) {
-                                listener.onError(
-                                    "Set local answer failed: $error"
-                                )
+                                listener.onError("Set local answer failed: $error")
                                 callback(null)
                             }
 
@@ -467,9 +509,7 @@ class WebRtcCallClient(
                 override fun onSetSuccess() = Unit
 
                 override fun onCreateFailure(error: String) {
-                    listener.onError(
-                        "Create answer failed: $error"
-                    )
+                    listener.onError("Create answer failed: $error")
                     callback(null)
                 }
 
@@ -505,8 +545,7 @@ class WebRtcCallClient(
             SessionDescription.Type.ANSWER
         }
 
-        val description =
-            SessionDescription(type, sdp)
+        val description = SessionDescription(type, sdp)
 
         connection.setRemoteDescription(
             object : SdpObserver {
@@ -539,6 +578,40 @@ class WebRtcCallClient(
 
     fun addRemoteIceCandidate(candidate: IceCandidate) {
         peerConnection?.addIceCandidate(candidate)
+    }
+
+    fun startScreenShare(permissionData: Intent): Boolean {
+        if (!videoEnabled || screenCapturer != null) return false
+        val source = videoSource ?: return false
+        val helper = surfaceTextureHelper ?: return false
+        val camera = videoCapturer ?: return false
+        return try {
+            camera.stopCapture()
+            val capturer = ScreenCapturerAndroid(
+                permissionData,
+                object : android.media.projection.MediaProjection.Callback() {
+                    override fun onStop() {
+                        stopScreenShare()
+                    }
+                }
+            )
+            capturer.initialize(helper, context.applicationContext, source.capturerObserver)
+            capturer.startCapture(1280, 720, 15)
+            screenCapturer = capturer
+            true
+        } catch (error: Exception) {
+            runCatching { camera.startCapture(1280, 720, 24) }
+            listener.onError(error.localizedMessage ?: "Could not start screen sharing.")
+            false
+        }
+    }
+
+    fun stopScreenShare() {
+        val capturer = screenCapturer ?: return
+        screenCapturer = null
+        runCatching { capturer.stopCapture() }
+        capturer.dispose()
+        runCatching { videoCapturer?.startCapture(1280, 720, 24) }
     }
 
     // --------------------------------------------------
@@ -594,12 +667,30 @@ class WebRtcCallClient(
             peerConnection?.dispose()
             peerConnection = null
 
-            videoCapturer?.stopCapture()
-            videoCapturer?.dispose()
-            videoCapturer = null
-
-            videoTrack?.dispose()
+            videoTrack?.let { track ->
+                localPreviewSink?.let { sink ->
+                    track.removeSink(sink)
+                }
+                track.dispose()
+            }
+            localPreviewSink = null
             videoTrack = null
+
+            screenCapturer?.let { capturer ->
+                runCatching { capturer.stopCapture() }
+                capturer.dispose()
+            }
+            screenCapturer = null
+
+            videoCapturer?.let { capturer ->
+                try {
+                    capturer.stopCapture()
+                } catch (_: Exception) {
+                    // Camera may already be stopped.
+                }
+                capturer.dispose()
+            }
+            videoCapturer = null
 
             videoSource?.dispose()
             videoSource = null

@@ -1,18 +1,25 @@
 package com.example.chatnova.ui.call
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.chatnova.data.call.CallIceCandidate
 import com.example.chatnova.data.call.CallRepository
+import com.example.chatnova.R
 import com.example.chatnova.data.call.CallSession
+import com.example.chatnova.data.repository.ChatRepository
 import com.example.chatnova.databinding.ActivityCallBinding
 import com.example.chatnova.webrtc.CallPermissionHelper
 import com.example.chatnova.webrtc.WebRtcCallClient
@@ -22,7 +29,7 @@ import org.webrtc.IceCandidate
 import org.webrtc.PeerConnection
 import org.webrtc.VideoTrack
 
-class CallActivity : ComponentActivity() {
+class CallActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_IS_CALLER = "isCaller"
@@ -30,6 +37,8 @@ class CallActivity : ComponentActivity() {
         const val EXTRA_OTHER_UID = "otherUid"
         const val EXTRA_OTHER_NAME = "otherName"
         const val EXTRA_CALL_TYPE = "callType"
+        const val EXTRA_NOTIFICATION_ACCEPT = "notificationAccept"
+        const val EXTRA_NOTIFICATION_DECLINE = "notificationDecline"
     }
 
     private lateinit var binding: ActivityCallBinding
@@ -62,15 +71,40 @@ class CallActivity : ComponentActivity() {
         mutableListOf<IceCandidate>()
 
     private var microphoneEnabled = true
-    private var speakerEnabled = true
+    private var speakerEnabled = false
     private var cameraEnabled = true
 
     private var callStartedAt = 0L
+    private var callLogWritten = false
+    private var screenSharing = false
+
+    private val screenCaptureLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val permissionData = result.data
+        if (result.resultCode != RESULT_OK || permissionData == null) return@registerForActivityResult
+        CallForegroundService.setScreenShareMode(this, true)
+        timerHandler.postDelayed({
+            if (callFinished || isDestroyed) return@postDelayed
+            val started = webRtcClient?.startScreenShare(permissionData) == true
+            if (started) {
+                screenSharing = true
+                binding.btnScreenShare.text = "■"
+                binding.btnScreenShare.contentDescription = "Stop screen sharing"
+            } else {
+                CallForegroundService.setScreenShareMode(this, false)
+                Toast.makeText(this, "Could not start screen sharing.", Toast.LENGTH_LONG).show()
+            }
+        }, 500L)
+    }
 
     private val timerHandler = Handler(Looper.getMainLooper())
     private var timerRunnable: Runnable? = null
+    private var controlsConnected = false
+    private var callAccepted = false
+    private var controlsVisible = false
+    private var controlsAutoHideRunnable: Runnable? = null
 
-    // Runtime permission result
     private val permissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
@@ -98,6 +132,7 @@ class CallActivity : ComponentActivity() {
                 }
 
             } else {
+
                 Toast.makeText(
                     this,
                     "Microphone and camera permissions are required.",
@@ -110,8 +145,29 @@ class CallActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                moveTaskToBack(true)
+            }
+        })
 
         binding = ActivityCallBinding.inflate(layoutInflater)
+
+        // Keep the local camera surface above the remote SurfaceView. Set this
+        // before attaching either renderer to the window.
+        binding.localVideoView.setZOrderOnTop(true)
+        binding.remoteVideoView.setZOrderMediaOverlay(false)
+
         setContentView(binding.root)
 
         val user = FirebaseAuth.getInstance().currentUser
@@ -135,6 +191,10 @@ class CallActivity : ComponentActivity() {
         callId = intent.getStringExtra(
             EXTRA_CALL_ID
         ).orEmpty()
+        if (callId.isNotBlank()) {
+            getSystemService(NotificationManager::class.java)
+                .cancel(callId.hashCode())
+        }
 
         otherUid = intent.getStringExtra(
             EXTRA_OTHER_UID
@@ -149,6 +209,14 @@ class CallActivity : ComponentActivity() {
                 ?.equals(CallSession.TYPE_VIDEO, true) == true
 
         if (otherUid.isBlank() || otherUid == currentUid) {
+            // Ignore a stale/self incoming-call notification silently.
+            if (!isCaller && otherUid == currentUid && callId.isNotBlank()) {
+                getSystemService(NotificationManager::class.java)
+                    .cancel(callId.hashCode())
+                finish()
+                return
+            }
+
             Toast.makeText(
                 this,
                 "Invalid call user.",
@@ -167,10 +235,13 @@ class CallActivity : ComponentActivity() {
         setupCallScreen()
         setupCallButtons()
 
-        if (isCaller) {
-            requestCallPermissions()
-        } else {
-            listenForIncomingCall()
+        when {
+            isCaller -> requestCallPermissions()
+            intent.getBooleanExtra(EXTRA_NOTIFICATION_DECLINE, false) ->
+                rejectIncomingCall()
+            intent.getBooleanExtra(EXTRA_NOTIFICATION_ACCEPT, false) ->
+                acceptIncomingCall()
+            else -> listenForIncomingCall()
         }
     }
 
@@ -194,64 +265,176 @@ class CallActivity : ComponentActivity() {
         binding.remoteVideoView.visibility =
             if (isVideoCall) View.VISIBLE else View.GONE
 
-        binding.layoutVideoControls.visibility =
+        binding.btnCamera.visibility =
+            if (isVideoCall) View.VISIBLE else View.GONE
+        binding.btnScreenShare.visibility =
+            if (isVideoCall) View.VISIBLE else View.GONE
+        binding.btnSwitchCamera.visibility =
             if (isVideoCall) View.VISIBLE else View.GONE
 
         binding.btnAccept.visibility =
             if (isCaller) View.GONE else View.VISIBLE
-
         binding.btnReject.visibility =
             if (isCaller) View.GONE else View.VISIBLE
+
+        binding.layoutIncomingActions.visibility =
+            if (isCaller) View.GONE else View.VISIBLE
+        binding.layoutCallControls.visibility =
+            if (isCaller) View.VISIBLE else View.GONE
+        controlsVisible = isCaller
+
+        updateCallControlIcons()
+        setupPreviewDragging()
+        binding.remoteVideoView.setOnClickListener { toggleCallControls() }
+        binding.tvAudioPlaceholder.setOnClickListener { toggleCallControls() }
+        binding.tvCallName.setOnClickListener { toggleCallControls() }
+        binding.tvCallStatus.setOnClickListener { toggleCallControls() }
+    }
+
+    private fun setupPreviewDragging() {
+        val preview = binding.localVideoView
+        var lastRawX = 0f
+        var lastRawY = 0f
+
+        preview.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastRawX = event.rawX
+                    lastRawY = event.rawY
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val root = binding.root
+                    val dx = event.rawX - lastRawX
+                    val dy = event.rawY - lastRawY
+                    val minX = -view.left.toFloat()
+                    val maxX = (root.width - view.right).toFloat()
+                    val minY = -view.top.toFloat()
+                    val maxY = (root.height - view.bottom).toFloat()
+                    view.translationX = (view.translationX + dx).coerceIn(minX, maxX)
+                    view.translationY = (view.translationY + dy).coerceIn(minY, maxY)
+                    lastRawX = event.rawX
+                    lastRawY = event.rawY
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    showCallControls()
+                    view.performClick()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> false
+            }
+        }
+    }
+
+    private fun updateCallControlIcons() {
+        binding.btnMute.setIconResource(
+            if (microphoneEnabled) R.drawable.ic_call_mic_on else R.drawable.ic_call_mic_off
+        )
+        binding.btnMute.contentDescription =
+            if (microphoneEnabled) "Mute microphone" else "Turn microphone on"
+        binding.btnMute.backgroundTintList = ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (microphoneEnabled) "#344256" else "#C43D4B")
+        )
+
+        binding.btnSpeaker.setIconResource(
+            if (speakerEnabled) R.drawable.ic_call_speaker_on else R.drawable.ic_call_speaker_off
+        )
+        binding.btnSpeaker.contentDescription =
+            if (speakerEnabled) "Turn speaker off" else "Turn speaker on"
+        binding.btnSpeaker.backgroundTintList = ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (speakerEnabled) "#596BFF" else "#344256")
+        )
+
+        binding.btnCamera.setIconResource(
+            if (cameraEnabled) R.drawable.ic_call_camera_on else R.drawable.ic_call_camera_off
+        )
+        binding.btnCamera.contentDescription =
+            if (cameraEnabled) "Turn camera off" else "Turn camera on"
+        binding.btnCamera.backgroundTintList = ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (cameraEnabled) "#344256" else "#C43D4B")
+        )
+    }
+
+    private fun toggleCallControls() {
+        if (!isCaller && !webRtcInitialized) return
+        if (controlsVisible) hideCallControls() else showCallControls()
+    }
+
+    private fun showCallControls() {
+        if (!::binding.isInitialized || callFinished) return
+        binding.layoutCallControls.visibility = View.VISIBLE
+        controlsVisible = true
+        scheduleCallControlsAutoHide()
+    }
+
+    private fun hideCallControls() {
+        controlsAutoHideRunnable?.let(timerHandler::removeCallbacks)
+        controlsAutoHideRunnable = null
+        binding.layoutCallControls.visibility = View.GONE
+        controlsVisible = false
+    }
+
+    private fun scheduleCallControlsAutoHide() {
+        controlsAutoHideRunnable?.let(timerHandler::removeCallbacks)
+        if (!callAccepted || !controlsVisible) return
+        controlsAutoHideRunnable = Runnable {
+            if (callAccepted && !callFinished) {
+                binding.layoutCallControls.visibility = View.GONE
+                controlsVisible = false
+            }
+        }.also { timerHandler.postDelayed(it, 3_500L) }
     }
 
     private fun setupCallButtons() {
 
         binding.btnMute.setOnClickListener {
-
             microphoneEnabled = !microphoneEnabled
-
-            webRtcClient?.setMicrophoneEnabled(
-                microphoneEnabled
-            )
-
-            binding.btnMute.text =
-                if (microphoneEnabled) "Mute" else "Unmute"
+            webRtcClient?.setMicrophoneEnabled(microphoneEnabled)
+            updateCallControlIcons()
         }
 
         binding.btnSpeaker.setOnClickListener {
-
             speakerEnabled = !speakerEnabled
-
-            webRtcClient?.setSpeakerEnabled(
-                speakerEnabled
-            )
-
-            binding.btnSpeaker.text =
-                if (speakerEnabled) "Speaker" else "Earpiece"
+            webRtcClient?.setSpeakerEnabled(speakerEnabled)
+            updateCallControlIcons()
         }
 
         binding.btnCamera.setOnClickListener {
-
             cameraEnabled = !cameraEnabled
-
-            webRtcClient?.setCameraEnabled(
-                cameraEnabled
-            )
-
-            binding.btnCamera.text =
-                if (cameraEnabled) "Camera Off" else "Camera On"
+            webRtcClient?.setCameraEnabled(cameraEnabled)
+            updateCallControlIcons()
         }
 
         binding.btnSwitchCamera.setOnClickListener {
             webRtcClient?.switchCamera()
         }
 
+        binding.btnScreenShare.setOnClickListener {
+            if (!isVideoCall || !callAccepted) {
+                Toast.makeText(this, "Screen sharing is available after the call connects.", Toast.LENGTH_SHORT).show()
+            } else if (screenSharing) {
+                webRtcClient?.stopScreenShare()
+                screenSharing = false
+                binding.btnScreenShare.text = "▣"
+                binding.btnScreenShare.contentDescription = "Share screen"
+                CallForegroundService.setScreenShareMode(this, false)
+            } else {
+                val manager = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
+            }
+        }
+
+        binding.layoutCallControls.setOnClickListener { /* Keep taps on controls from toggling the bar. */ }
+        binding.layoutIncomingActions.setOnClickListener { /* Keep taps on actions local. */ }
+
         binding.btnEndCall.setOnClickListener {
-            endCall(CallSession.STATUS_ENDED)
+            endCall()
         }
 
         binding.btnReject.setOnClickListener {
-            endCall(CallSession.STATUS_REJECTED)
+            rejectIncomingCall()
         }
 
         binding.btnAccept.setOnClickListener {
@@ -313,7 +496,7 @@ class CallActivity : ComponentActivity() {
 
                 runOnUiThread {
 
-                    if (callFinished) return@runOnUiThread
+                    if (callFinished || isDestroyed) return@runOnUiThread
 
                     when (state) {
 
@@ -321,7 +504,10 @@ class CallActivity : ComponentActivity() {
                         PeerConnection.IceConnectionState.COMPLETED -> {
 
                             binding.tvCallStatus.text = "Connected"
+                            controlsConnected = true
+                            callAccepted = true
                             startCallTimer()
+                            scheduleCallControlsAutoHide()
                         }
 
                         PeerConnection.IceConnectionState.DISCONNECTED -> {
@@ -347,7 +533,9 @@ class CallActivity : ComponentActivity() {
                 track: VideoTrack
             ) {
                 runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
                     binding.tvAudioPlaceholder.visibility = View.GONE
+                    binding.remoteVideoView.visibility = View.VISIBLE
                 }
             }
 
@@ -359,7 +547,7 @@ class CallActivity : ComponentActivity() {
         }
 
         val client = WebRtcCallClient(
-            this,
+            applicationContext,
             listener
         )
 
@@ -385,6 +573,23 @@ class CallActivity : ComponentActivity() {
 
         webRtcClient = client
         webRtcInitialized = true
+        CallForegroundService.retainClient(client)
+        try {
+            CallForegroundService.start(this, isVideoCall, otherName, callId)
+        } catch (error: Exception) {
+            CallForegroundService.releaseRetainedClient()
+            showError(error.localizedMessage ?: "Could not keep the call active in background.")
+        }
+
+        // initialize() already creates the PeerConnection
+        // in the current WebRtcCallClient implementation.
+        // Do not create it a second time.
+
+        if (isVideoCall) {
+            binding.localVideoView.visibility = View.VISIBLE
+            binding.remoteVideoView.visibility = View.VISIBLE
+
+        }
 
         if (isCaller) {
             createOutgoingCall()
@@ -437,17 +642,16 @@ class CallActivity : ComponentActivity() {
                     }
 
                     callId = newCallId
+                    CallForegroundService.start(this, isVideoCall, otherName, callId)
 
                     binding.tvCallStatus.text = "Ringing..."
 
                     listenToCallDocument()
 
-                    // Caller receives callee ICE candidates.
                     listenToRemoteIceCandidates(
                         listenToCaller = false
                     )
 
-                    // Upload candidates created before callId existed.
                     flushPendingIceCandidates()
                 }
             }
@@ -483,7 +687,7 @@ class CallActivity : ComponentActivity() {
                         CallSession.STATUS_BUSY -> {
 
                             binding.tvCallStatus.text = "Call ended"
-                            finishAfterDelay()
+                            finishAfterDelay(session.status)
                         }
 
                         else -> Unit
@@ -504,7 +708,8 @@ class CallActivity : ComponentActivity() {
 
         if (callFinished) return
 
-        if (!CallPermissionHelper.hasAudioPermission(this) ||
+        if (
+            !CallPermissionHelper.hasAudioPermission(this) ||
             (
                     isVideoCall &&
                             !CallPermissionHelper.hasVideoPermissions(this)
@@ -528,6 +733,8 @@ class CallActivity : ComponentActivity() {
 
         binding.btnAccept.isEnabled = false
         binding.btnReject.isEnabled = false
+        binding.layoutIncomingActions.visibility = View.GONE
+        showCallControls()
 
         binding.tvCallStatus.text = "Connecting..."
 
@@ -557,7 +764,7 @@ class CallActivity : ComponentActivity() {
                 ) {
                     runOnUiThread {
                         binding.tvCallStatus.text = "Call ended"
-                        finishAfterDelay()
+                        finishAfterDelay(session.status)
                     }
                 }
             },
@@ -570,7 +777,6 @@ class CallActivity : ComponentActivity() {
             }
         )
 
-        // Callee receives caller ICE candidates.
         listenToRemoteIceCandidates(
             listenToCaller = true
         )
@@ -604,7 +810,6 @@ class CallActivity : ComponentActivity() {
 
             remoteDescriptionSet = true
 
-            // Apply queued remote ICE candidates.
             flushPendingIceCandidates()
 
             client.createAnswer { answerSdp ->
@@ -635,9 +840,12 @@ class CallActivity : ComponentActivity() {
                         }
 
                         binding.tvCallStatus.text = "Connecting..."
+                        callAccepted = true
 
                         binding.btnAccept.visibility = View.GONE
                         binding.btnReject.visibility = View.GONE
+                        binding.layoutIncomingActions.visibility = View.GONE
+                        showCallControls()
 
                         flushPendingIceCandidates()
                     }
@@ -664,6 +872,10 @@ class CallActivity : ComponentActivity() {
                     when (session.status) {
 
                         CallSession.STATUS_ACCEPTED -> {
+                            callAccepted = true
+                            getSystemService(NotificationManager::class.java)
+                                .cancel(callId.hashCode() + 10)
+                            scheduleCallControlsAutoHide()
 
                             if (
                                 !remoteDescriptionSet &&
@@ -675,22 +887,22 @@ class CallActivity : ComponentActivity() {
 
                         CallSession.STATUS_REJECTED -> {
                             binding.tvCallStatus.text = "Call rejected"
-                            finishAfterDelay()
+                            finishAfterDelay(CallSession.STATUS_REJECTED)
                         }
 
                         CallSession.STATUS_BUSY -> {
                             binding.tvCallStatus.text = "User is busy"
-                            finishAfterDelay()
+                            finishAfterDelay(CallSession.STATUS_BUSY)
                         }
 
                         CallSession.STATUS_MISSED -> {
                             binding.tvCallStatus.text = "Missed call"
-                            finishAfterDelay()
+                            finishAfterDelay(CallSession.STATUS_MISSED)
                         }
 
                         CallSession.STATUS_ENDED -> {
                             binding.tvCallStatus.text = "Call ended"
-                            finishAfterDelay()
+                            finishAfterDelay(session.status)
                         }
                     }
                 }
@@ -815,7 +1027,6 @@ class CallActivity : ComponentActivity() {
         ) { success, error ->
 
             if (!success) {
-
                 android.util.Log.e(
                     "ChatNovaCall",
                     error ?: "ICE candidate upload failed."
@@ -830,7 +1041,6 @@ class CallActivity : ComponentActivity() {
             return
         }
 
-        // Upload local ICE candidates.
         val localCandidates =
             pendingLocalIceCandidates.toList()
 
@@ -840,7 +1050,6 @@ class CallActivity : ComponentActivity() {
             uploadLocalIceCandidate(candidate)
         }
 
-        // Apply remote ICE candidates only after remote SDP is set.
         if (remoteDescriptionSet) {
 
             val remoteCandidates =
@@ -907,7 +1116,31 @@ class CallActivity : ComponentActivity() {
     // END / REJECT CALL
     // ---------------------------------------------------------
 
-    private fun endCall(status: String) {
+    private fun rejectIncomingCall() {
+        if (callFinished || isCaller || callId.isBlank()) return
+
+        callFinished = true
+        binding.tvCallStatus.text = "Declining call..."
+
+        callRepository.rejectIncomingCall(
+            callId = callId,
+            receiverUid = currentUid
+        ) { rejected, error ->
+            runOnUiThread {
+                if (!rejected) {
+                    android.util.Log.w(
+                        "ChatNovaCall",
+                        "Incoming call reject was blocked: ${error.orEmpty()}"
+                    )
+                } else {
+                    recordCallLog(CallSession.STATUS_REJECTED)
+                }
+                finish()
+            }
+        }
+    }
+
+    private fun endCall() {
 
         if (callFinished) {
             finish()
@@ -915,10 +1148,15 @@ class CallActivity : ComponentActivity() {
         }
 
         callFinished = true
+        recordCallLog(CallSession.STATUS_ENDED)
+        CallForegroundService.stop(this)
 
         binding.tvCallStatus.text = "Ending call..."
 
         timerRunnable?.let {
+            timerHandler.removeCallbacks(it)
+        }
+        controlsAutoHideRunnable?.let {
             timerHandler.removeCallbacks(it)
         }
 
@@ -929,7 +1167,7 @@ class CallActivity : ComponentActivity() {
 
         callRepository.updateCallStatus(
             callId,
-            status
+            CallSession.STATUS_ENDED
         ) { _, _ ->
 
             runOnUiThread {
@@ -938,14 +1176,52 @@ class CallActivity : ComponentActivity() {
         }
     }
 
-    private fun finishAfterDelay() {
+    private fun recordCallLog(status: String) {
+        if (callLogWritten || callId.isBlank() || otherUid.isBlank()) return
+        callLogWritten = true
 
-        binding.root.postDelayed({
+        val durationMs = if (callStartedAt > 0L) {
+            (System.currentTimeMillis() - callStartedAt).coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        val kind = if (isVideoCall) "Video call" else "Audio call"
+        val label = when (status) {
+            CallSession.STATUS_REJECTED -> "$kind declined"
+            CallSession.STATUS_MISSED -> "$kind missed"
+            CallSession.STATUS_BUSY -> "$kind · busy"
+            else -> kind
+        }
 
+        ChatRepository().sendCallLog(
+            chatId = ChatRepository().createChatId(currentUid, otherUid),
+            participants = listOf(currentUid, otherUid),
+            senderId = currentUid,
+            callId = callId,
+            callType = if (isVideoCall) CallSession.TYPE_VIDEO else CallSession.TYPE_AUDIO,
+            durationMs = durationMs,
+            resultLabel = label
+        ) { success, error ->
+            if (!success) {
+                android.util.Log.e("ChatNovaCall", "Could not save call log: ${error.orEmpty()}")
+                callLogWritten = false
+            }
+        }
+    }
+
+    private fun finishAfterDelay(status: String = CallSession.STATUS_ENDED) {
+        callFinished = true
+        recordCallLog(status)
+        callListener?.remove()
+        iceListener?.remove()
+        callListener = null
+        iceListener = null
+        pendingLocalIceCandidates.clear()
+        pendingRemoteIceCandidates.clear()
+        timerHandler.postDelayed({
             if (!isFinishing && !isDestroyed) {
                 finish()
             }
-
         }, 1200L)
     }
 
@@ -974,25 +1250,29 @@ class CallActivity : ComponentActivity() {
 
     override fun onDestroy() {
 
-        callFinished = true
+        val keepCallInForeground = webRtcInitialized && !callFinished
 
         timerRunnable?.let {
             timerHandler.removeCallbacks(it)
         }
+        controlsAutoHideRunnable?.let {
+            timerHandler.removeCallbacks(it)
+        }
 
-        callListener?.remove()
-        iceListener?.remove()
-
-        callListener = null
-        iceListener = null
-
-        pendingLocalIceCandidates.clear()
-        pendingRemoteIceCandidates.clear()
-
-        webRtcClient?.release()
-        webRtcClient = null
-
-        webRtcInitialized = false
+        if (keepCallInForeground) {
+            // Keep signaling and the WebRTC engine alive while the task leaves recents.
+            webRtcClient?.let(CallForegroundService::retainClient)
+        } else {
+            callListener?.remove()
+            iceListener?.remove()
+            callListener = null
+            iceListener = null
+            pendingLocalIceCandidates.clear()
+            pendingRemoteIceCandidates.clear()
+            CallForegroundService.stop(this)
+            webRtcClient = null
+            webRtcInitialized = false
+        }
 
         super.onDestroy()
     }

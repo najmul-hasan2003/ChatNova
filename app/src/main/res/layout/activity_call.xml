@@ -3,13 +3,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111827">
+    android:background="@drawable/bg_call_canvas">
 
+    <!-- Remote Video -->
     <org.webrtc.SurfaceViewRenderer
         android:id="@+id/remoteVideoView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
+    <!-- Audio Placeholder -->
     <TextView
         android:id="@+id/tvAudioPlaceholder"
         android:layout_width="match_parent"
@@ -20,14 +23,20 @@
         android:textSize="34sp"
         android:textStyle="bold" />
 
+
     <org.webrtc.SurfaceViewRenderer
         android:id="@+id/localVideoView"
-        android:layout_width="112dp"
-        android:layout_height="158dp"
+        android:layout_width="120dp"
+        android:layout_height="170dp"
         android:layout_gravity="top|end"
-        android:layout_margin="18dp"
-        android:background="#374151" />
+        android:layout_marginTop="100dp"
+        android:layout_marginEnd="18dp"
+        android:background="@color/brand_blue"
+        android:elevation="12dp"
+        android:visibility="gone" />
 
+
+    <!-- Call Information -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -63,106 +72,118 @@
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
+
     </LinearLayout>
 
+    <!-- In-call actions: one compact row of icon buttons -->
     <LinearLayout
         android:id="@+id/layoutCallControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:gravity="center"
-        android:orientation="vertical"
-        android:padding="22dp">
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="14dp"
+        android:background="#E6111827"
+        android:elevation="16dp"
+        android:visibility="gone">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMute"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Mute microphone"
+            app:icon="@drawable/ic_call_mic_on" />
 
-            <Button
-                android:id="@+id/btnMute"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_margin="5dp"
-                android:text="Mute"
-                android:textAllCaps="false" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSpeaker"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Turn speaker on"
+            app:icon="@drawable/ic_call_speaker_off" />
 
-            <Button
-                android:id="@+id/btnSpeaker"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_margin="5dp"
-                android:text="Speaker"
-                android:textAllCaps="false" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCamera"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Turn camera off"
+            app:icon="@drawable/ic_call_camera_on" />
 
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSwitchCamera"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Switch camera"
+            app:icon="@drawable/ic_call_switch" />
 
-        <LinearLayout
-            android:id="@+id/layoutVideoControls"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:visibility="gone">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScreenShare"
+            android:layout_width="48dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Share screen"
+            android:text="▣"
+            android:textSize="18sp"
+            android:visibility="gone" />
 
-            <Button
-                android:id="@+id/btnCamera"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_margin="5dp"
-                android:text="Camera Off"
-                android:textAllCaps="false" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEndCall"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="End call"
+            app:icon="@drawable/ic_call_end"
+            app:backgroundTint="@color/error" />
 
-            <Button
-                android:id="@+id/btnSwitchCamera"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_margin="5dp"
-                android:text="Switch"
-                android:textAllCaps="false" />
+    </LinearLayout>
 
-        </LinearLayout>
+    <!-- Incoming call actions -->
+    <LinearLayout
+        android:id="@+id/layoutIncomingActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="20dp"
+        android:background="#E6111827"
+        android:elevation="16dp"
+        android:visibility="gone">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAccept"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:layout_marginEnd="34dp"
+            android:contentDescription="Accept call"
+            app:icon="@drawable/ic_call_accept"
+            app:backgroundTint="@color/success" />
 
-            <Button
-                android:id="@+id/btnAccept"
-                android:layout_width="wrap_content"
-                android:layout_height="55dp"
-                android:layout_margin="8dp"
-                android:backgroundTint="#16A34A"
-                android:text="Accept"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReject"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            style="@style/Widget.ChatNova.CallIconButton"
+            android:contentDescription="Decline call"
+            app:icon="@drawable/ic_chatnova_call_decline"
+            app:backgroundTint="@color/error" />
 
-            <Button
-                android:id="@+id/btnReject"
-                android:layout_width="wrap_content"
-                android:layout_height="55dp"
-                android:layout_margin="8dp"
-                android:backgroundTint="#DC2626"
-                android:text="Reject"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/btnEndCall"
-                android:layout_width="wrap_content"
-                android:layout_height="55dp"
-                android:layout_margin="8dp"
-                android:backgroundTint="#DC2626"
-                android:text="End Call"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF" />
-
-        </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>

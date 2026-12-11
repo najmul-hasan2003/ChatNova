@@ -164,6 +164,65 @@ class ChatRepository {
             }
     }
 
+    fun sendCallLog(
+        chatId: String,
+        participants: List<String>,
+        senderId: String,
+        callId: String,
+        callType: String,
+        durationMs: Long,
+        resultLabel: String,
+        callback: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        if (chatId.isBlank() || senderId.isBlank() || callId.isBlank() || senderId !in participants) {
+            callback(false, "Invalid call log information.")
+            return
+        }
+
+        val chatRef = firestore.collection("chats").document(chatId)
+        val messageRef = chatRef.collection("messages").document("call_$callId")
+        val durationSeconds = (durationMs / 1000L).coerceAtLeast(0L)
+        val text = if (durationSeconds > 0L) {
+            "$resultLabel · ${durationSeconds / 60}:${(durationSeconds % 60).toString().padStart(2, '0')}"
+        } else resultLabel
+
+        val callMessage = hashMapOf<String, Any>(
+            "senderId" to senderId,
+            "text" to text,
+            "timestamp" to System.currentTimeMillis(),
+            "delivered" to false,
+            "deliveredAt" to 0L,
+            "seen" to false,
+            "seenAt" to 0L,
+            "messageType" to "CALL",
+            "callType" to callType,
+            "callDurationMs" to durationMs.coerceAtLeast(0L),
+            "callId" to callId
+        )
+
+        chatRef.set(
+            mapOf(
+                "participants" to participants.sorted(),
+                "createdAt" to System.currentTimeMillis()
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).addOnSuccessListener {
+            messageRef.get().addOnSuccessListener { existing ->
+                if (existing.exists()) {
+                    callback(true, null)
+                } else {
+                    messageRef.set(callMessage)
+                        .addOnSuccessListener { callback(true, null) }
+                        .addOnFailureListener { callback(false, it.localizedMessage ?: "Could not save call log.") }
+                }
+            }.addOnFailureListener {
+                callback(false, it.localizedMessage ?: "Could not check call log.")
+            }
+        }.addOnFailureListener {
+            callback(false, it.localizedMessage ?: "Could not save call log.")
+        }
+    }
+
     // Edit own message
     fun editMessage(
         chatId: String,

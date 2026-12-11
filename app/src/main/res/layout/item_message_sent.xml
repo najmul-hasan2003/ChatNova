@@ -40,6 +40,7 @@
             android:layout_height="wrap_content"
             android:maxWidth="280dp"
             android:textColor="@color/chat_sent_text"
+            android:lineSpacingExtra="2dp"
             android:textSize="15sp" />
 
     </LinearLayout>
@@ -49,8 +50,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:minWidth="48dp"
+        android:minHeight="44dp"
         android:background="@drawable/bg_chat_reaction"
-        android:padding="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="Message reactions"
+        android:gravity="center"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
         android:textColor="@color/text_primary"
         android:textSize="13sp"
         android:visibility="gone" />

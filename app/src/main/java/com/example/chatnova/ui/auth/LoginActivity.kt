@@ -6,7 +6,8 @@ import android.os.Bundle
 import android.util.Patterns
 import android.view.View
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.example.chatnova.databinding.ActivityLoginBinding
 import com.example.chatnova.ui.home.HomeActivity
@@ -14,12 +15,13 @@ import com.example.chatnova.viewmodel.AuthUiState
 import com.example.chatnova.viewmodel.AuthViewModel
 import com.example.chatnova.data.repository.AuthRepository
 
-class LoginActivity : ComponentActivity() {
+class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
     private lateinit var viewModel: AuthViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         binding = ActivityLoginBinding.inflate(layoutInflater)

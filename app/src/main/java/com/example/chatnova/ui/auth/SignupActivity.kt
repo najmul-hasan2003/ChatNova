@@ -7,14 +7,14 @@ import android.os.Bundle
 import android.util.Patterns
 import android.view.View
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.example.chatnova.databinding.ActivitySignupBinding
 import com.example.chatnova.ui.home.HomeActivity
 import com.example.chatnova.viewmodel.AuthUiState
 import com.example.chatnova.viewmodel.AuthViewModel
 
-class SignupActivity : ComponentActivity() {
+class SignupActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySignupBinding
     private lateinit var viewModel: AuthViewModel

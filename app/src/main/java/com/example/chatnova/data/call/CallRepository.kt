@@ -154,10 +154,7 @@ class CallRepository {
                 )
             )
             .addOnSuccessListener {
-
-                // Notify caller that the call was accepted.
-                NotificationRepository.sendCallStatusNotification(callId)
-
+                // Caller observes acceptance through Firestore; no second notification is needed.
                 callback(true, null)
             }
             .addOnFailureListener { error ->
@@ -167,6 +164,50 @@ class CallRepository {
                     error.localizedMessage ?: "Could not accept call."
                 )
             }
+    }
+
+    /**
+     * Reject only a still-ringing call addressed to the signed-in receiver.
+     * A stale notification action must not reject an already accepted call.
+     */
+    fun rejectIncomingCall(
+        callId: String,
+        receiverUid: String,
+        callback: (Boolean, String?) -> Unit
+    ) {
+        if (callId.isBlank() || receiverUid.isBlank()) {
+            callback(false, "Invalid call or receiver.")
+            return
+        }
+
+        val callRef = callsCollection.document(callId)
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(callRef)
+            val status = snapshot.getString("status")
+            val actualReceiverUid = snapshot.getString("receiverUid")
+
+            if (status != CallSession.STATUS_RINGING || actualReceiverUid != receiverUid) {
+                false
+            } else {
+                transaction.update(
+                    callRef,
+                    mapOf(
+                        "status" to CallSession.STATUS_REJECTED,
+                        "endedAt" to System.currentTimeMillis()
+                    )
+                )
+                true
+            }
+        }.addOnSuccessListener { rejected ->
+            if (rejected) {
+                NotificationRepository.sendCallStatusNotification(callId)
+                callback(true, null)
+            } else {
+                callback(false, "This call was already answered or is no longer ringing.")
+            }
+        }.addOnFailureListener { error ->
+            callback(false, error.localizedMessage ?: "Could not reject call.")
+        }
     }
 
     // --------------------------------------------------

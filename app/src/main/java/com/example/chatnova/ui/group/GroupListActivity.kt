@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.data.model.GroupChat
 import com.example.chatnova.databinding.ActivityGroupListBinding
@@ -12,7 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
-class GroupListActivity : ComponentActivity() {
+class GroupListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityGroupListBinding
     private lateinit var groupAdapter: GroupAdapter

@@ -3,8 +3,9 @@ package com.example.chatnova.ui.group
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.model.GroupMessage
@@ -15,7 +16,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
-class GroupChatActivity : ComponentActivity() {
+class GroupChatActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityGroupChatBinding
     private lateinit var adapter: GroupMessageAdapter
@@ -61,6 +62,14 @@ class GroupChatActivity : ComponentActivity() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnMembers.setOnClickListener { showMembers() }
         binding.btnSendGroupMessage.setOnClickListener { sendMessage() }
+        binding.etGroupMessage.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendMessage()
+                true
+            } else {
+                false
+            }
+        }
 
         listenGroup()
         listenMessages()
@@ -147,6 +156,7 @@ class GroupChatActivity : ComponentActivity() {
         }
 
         binding.btnSendGroupMessage.isEnabled = false
+        binding.btnSendGroupMessage.alpha = 0.55f
 
         val now = System.currentTimeMillis()
         val groupRef = firestore.collection("groups").document(groupId)
@@ -176,9 +186,11 @@ class GroupChatActivity : ComponentActivity() {
             .addOnSuccessListener {
                 binding.etGroupMessage.text?.clear()
                 binding.btnSendGroupMessage.isEnabled = true
+                binding.btnSendGroupMessage.alpha = 1f
             }
             .addOnFailureListener { error ->
                 binding.btnSendGroupMessage.isEnabled = true
+                binding.btnSendGroupMessage.alpha = 1f
                 Toast.makeText(
                     this,
                     error.localizedMessage ?: "Message send failed.",

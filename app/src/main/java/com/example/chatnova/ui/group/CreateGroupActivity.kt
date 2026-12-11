@@ -3,14 +3,14 @@ package com.example.chatnova.ui.group
 import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.repository.UserRepository
 import com.example.chatnova.databinding.ActivityCreateGroupBinding
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
-class CreateGroupActivity : ComponentActivity() {
+class CreateGroupActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCreateGroupBinding
 

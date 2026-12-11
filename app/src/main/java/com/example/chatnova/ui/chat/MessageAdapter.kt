@@ -19,11 +19,14 @@ class MessageAdapter(
     private val chatId: String,
     private val currentUid: String,
     private val onMessageLongClick: (ChatMessage) -> Unit,
-    private val onReactionClick: (ChatMessage) -> Unit
+    private val onReactionClick: (ChatMessage) -> Unit,
+    private val onReceivedSwipeReply: (ChatMessage) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    private val allMessages = mutableListOf<ChatMessage>()
     private val messages = mutableListOf<ChatMessage>()
     private val reactionRepository = ReactionRepository()
+    private var searchQuery = ""
 
     companion object {
         private const val SENT = 1
@@ -83,7 +86,7 @@ class MessageAdapter(
             is SentViewHolder -> {
                 val binding = holder.binding
 
-                binding.tvMessageText.text = message.text
+                binding.tvMessageText.text = displayMessageText(message)
                 binding.tvMessageTime.text = time
 
                 binding.tvMessageEdited.visibility =
@@ -138,7 +141,7 @@ class MessageAdapter(
             is ReceivedViewHolder -> {
                 val binding = holder.binding
 
-                binding.tvMessageText.text = message.text
+                binding.tvMessageText.text = displayMessageText(message)
                 binding.tvMessageTime.text = time
 
                 binding.tvReplyTo.visibility =
@@ -152,9 +155,34 @@ class MessageAdapter(
                 binding.tvForwardedLabel.visibility =
                     if (message.forwarded) View.VISIBLE else View.GONE
 
-                binding.root.setOnLongClickListener {
-                    onMessageLongClick(message)
-                    true
+                val gestureDetector = android.view.GestureDetector(
+                    binding.root.context,
+                    object : android.view.GestureDetector.SimpleOnGestureListener() {
+                        override fun onDown(event: android.view.MotionEvent): Boolean = true
+
+                        override fun onLongPress(event: android.view.MotionEvent) {
+                            onMessageLongClick(message)
+                        }
+
+                        override fun onFling(
+                            start: android.view.MotionEvent?,
+                            end: android.view.MotionEvent,
+                            velocityX: Float,
+                            velocityY: Float
+                        ): Boolean {
+                            if (start == null) return false
+                            val dx = end.x - start.x
+                            val dy = end.y - start.y
+                            if (dx > 72f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.3f) {
+                                onReceivedSwipeReply(message)
+                                return true
+                            }
+                            return false
+                        }
+                    }
+                )
+                binding.root.setOnTouchListener { _, event ->
+                    gestureDetector.onTouchEvent(event)
                 }
 
                 binding.tvReactions.setOnClickListener {
@@ -168,6 +196,16 @@ class MessageAdapter(
                 )
             }
         }
+    }
+
+    private fun displayMessageText(message: ChatMessage): String = when (message.messageType) {
+        "CALL" -> {
+            val duration = message.callDurationMs / 1000L
+            val time = String.format(java.util.Locale.getDefault(), "%02d:%02d", duration / 60, duration % 60)
+            val label = if (message.callType.equals("VIDEO", true)) "Video call" else "Audio call"
+            if (duration > 0L) "☎ $label · $time" else "☎ $label"
+        }
+        else -> message.text
     }
 
     private fun listenToReactions(
@@ -250,8 +288,29 @@ class MessageAdapter(
     override fun getItemCount(): Int = messages.size
 
     fun submitList(newMessages: List<ChatMessage>) {
+        allMessages.clear()
+        allMessages.addAll(newMessages)
+        applyFilter()
+    }
+
+    fun filterMessages(query: String): Int {
+        searchQuery = query.trim()
+        applyFilter()
+        return messages.size
+    }
+
+    private fun applyFilter() {
         messages.clear()
-        messages.addAll(newMessages)
+        if (searchQuery.isBlank()) {
+            messages.addAll(allMessages)
+        } else {
+            messages.addAll(
+                allMessages.filter { message ->
+                    message.text.contains(searchQuery, ignoreCase = true) ||
+                        message.replyToText.contains(searchQuery, ignoreCase = true)
+                }
+            )
+        }
         notifyDataSetChanged()
     }
 

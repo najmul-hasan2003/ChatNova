@@ -25,6 +25,11 @@ data class ChatMessage(
 
     // Forward information
     val forwarded: Boolean = false,
-    val forwardedFromSenderId: String = ""
+    val forwardedFromSenderId: String = "",
 
+    // System and media message metadata.
+    val messageType: String = "TEXT",
+    val callType: String = "",
+    val callDurationMs: Long = 0L,
+    val callId: String = ""
 )

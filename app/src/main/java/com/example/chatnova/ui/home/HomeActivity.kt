@@ -1,15 +1,19 @@
 package com.example.chatnova.ui.home
 
 import android.Manifest
+import android.app.AlertDialog
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
@@ -29,20 +33,23 @@ import com.example.chatnova.viewmodel.UsersViewModel
 import com.google.firebase.auth.FirebaseAuth
 import java.util.Locale
 
-class HomeActivity : ComponentActivity() {
+class HomeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHomeBinding
     private lateinit var usersViewModel: UsersViewModel
     private lateinit var userAdapter: UserAdapter
 
     private var allUsers: List<ChatUser> = emptyList()
+    private var showingRecentChats = true
 
     private val notificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
 
-            if (!granted) {
+            if (granted) {
+                requestFullScreenCallAccess()
+            } else {
                 Toast.makeText(
                     this,
                     "Notifications are disabled. You can enable them in app settings.",
@@ -83,7 +90,12 @@ class HomeActivity : ComponentActivity() {
                 ?.uppercaseChar()
                 ?.toString() ?: "C"
 
-        userAdapter = UserAdapter(currentUser.uid) { user ->
+        userAdapter = UserAdapter(
+            currentUser.uid,
+            onDisplayListChanged = { count ->
+                updateHomeEmptyState(count, binding.etSearchUsers.text.toString())
+            }
+        ) { user ->
 
             val intent = Intent(this, ChatActivity::class.java).apply {
                 putExtra("otherUserUid", user.uid)
@@ -96,6 +108,16 @@ class HomeActivity : ComponentActivity() {
 
         binding.rvUsers.layoutManager = LinearLayoutManager(this)
         binding.rvUsers.adapter = userAdapter
+        userAdapter.setRecentChatsOnly(true)
+
+        binding.homeListToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            showingRecentChats = checkedId == binding.btnRecentChats.id
+            binding.tvHomeSectionTitle.text =
+                if (showingRecentChats) "Recent chats" else "People on ChatNova"
+            userAdapter.setRecentChatsOnly(showingRecentChats)
+            filterUsers(binding.etSearchUsers.text.toString())
+        }
 
         usersViewModel =
             ViewModelProvider(this)[UsersViewModel::class.java]
@@ -128,26 +150,31 @@ class HomeActivity : ComponentActivity() {
             when (state) {
 
                 is UsersUiState.Loading -> {
-                    binding.progressUsers.visibility = View.VISIBLE
+                    binding.progressUsers.visibility = View.GONE
+                    binding.layoutUsersLoading.visibility = View.VISIBLE
                     binding.tvEmptyUsers.visibility = View.GONE
                 }
 
                 is UsersUiState.Success -> {
                     binding.progressUsers.visibility = View.GONE
+                    binding.layoutUsersLoading.visibility = View.GONE
                     allUsers = state.users
                     filterUsers(binding.etSearchUsers.text.toString())
                 }
 
                 is UsersUiState.Empty -> {
                     binding.progressUsers.visibility = View.GONE
+                    binding.layoutUsersLoading.visibility = View.GONE
                     allUsers = emptyList()
                     userAdapter.submitList(emptyList())
-                    binding.tvEmptyUsers.text = "No other users found yet."
-                    binding.tvEmptyUsers.visibility = View.VISIBLE
+                    updateHomeEmptyState(0, binding.etSearchUsers.text.toString())
                 }
 
                 is UsersUiState.Error -> {
                     binding.progressUsers.visibility = View.GONE
+                    binding.layoutUsersLoading.visibility = View.GONE
+                    binding.tvEmptyUsers.text = "Could not load people. Check your connection."
+                    binding.tvEmptyUsers.visibility = View.VISIBLE
 
                     Toast.makeText(
                         this,
@@ -177,18 +204,45 @@ class HomeActivity : ComponentActivity() {
 
     private fun requestNotificationPermission() {
 
-        if (Build.VERSION.SDK_INT < 33) return
+        if (Build.VERSION.SDK_INT < 33) {
+            requestFullScreenCallAccess()
+            return
+        }
 
         val permission = Manifest.permission.POST_NOTIFICATIONS
-
         if (
-            ContextCompat.checkSelfPermission(
-                this,
-                permission
-            ) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(this, permission) !=
+            PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermissionLauncher.launch(permission)
+        } else {
+            requestFullScreenCallAccess()
         }
+    }
+
+    private fun requestFullScreenCallAccess() {
+        if (Build.VERSION.SDK_INT < 34) return
+
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        if (notificationManager.canUseFullScreenIntent()) return
+
+        val preferences = getSharedPreferences("call_access", MODE_PRIVATE)
+        if (preferences.getBoolean("full_screen_prompted", false)) return
+        preferences.edit().putBoolean("full_screen_prompted", true).apply()
+
+        AlertDialog.Builder(this)
+            .setTitle("Show incoming calls full screen?")
+            .setMessage("Allow ChatNova to open the call screen when someone calls, even while your phone is locked.")
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Allow") { _, _ ->
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+            .show()
     }
 
     private fun filterUsers(query: String) {
@@ -205,21 +259,23 @@ class HomeActivity : ComponentActivity() {
         }
 
         userAdapter.submitList(filteredUsers)
+        updateHomeEmptyState(userAdapter.itemCount, query)
+    }
 
-        if (filteredUsers.isEmpty()) {
-
-            binding.tvEmptyUsers.text =
-                if (searchText.isEmpty()) {
-                    "No other users found yet."
-                } else {
-                    "No matching users found."
-                }
-
-            binding.tvEmptyUsers.visibility = View.VISIBLE
-
-        } else {
+    private fun updateHomeEmptyState(displayCount: Int, query: String) {
+        if (displayCount > 0) {
             binding.tvEmptyUsers.visibility = View.GONE
+            return
         }
+
+        val searching = query.isNotBlank()
+        binding.tvEmptyUsers.text = when {
+            showingRecentChats && searching -> "No matching conversations found."
+            showingRecentChats -> "No conversations yet. Choose People to start chatting."
+            searching -> "No matching people found."
+            else -> "No other users found yet."
+        }
+        binding.tvEmptyUsers.visibility = View.VISIBLE
     }
 
     private fun openLogin() {

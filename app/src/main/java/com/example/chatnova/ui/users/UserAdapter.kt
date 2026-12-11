@@ -22,10 +22,13 @@ import java.util.Locale
 
 class UserAdapter(
     private val currentUid: String,
+    private val onDisplayListChanged: (Int) -> Unit = {},
     private val onUserClick: (ChatUser) -> Unit
 ) : RecyclerView.Adapter<UserAdapter.UserViewHolder>() {
 
     private val users = mutableListOf<ChatUser>()
+    private val sourceUsers = mutableListOf<ChatUser>()
+    private var recentChatsOnly = true
 
     private val presenceRepository = PresenceRepository()
     private val userSettingsRepository = UserSettingsRepository()
@@ -33,6 +36,9 @@ class UserAdapter(
 
     private val statusMap = mutableMapOf<String, PresenceStatus>()
     private val unreadCountMap = mutableMapOf<String, Int>()
+    private val hasChatMap = mutableMapOf<String, Boolean>()
+    private val latestMessageMap = mutableMapOf<String, String>()
+    private val latestMessageTimeMap = mutableMapOf<String, Long>()
 
     private val privacySettingsMap =
         mutableMapOf<String, UserPrivacySettings>()
@@ -76,7 +82,18 @@ class UserAdapter(
         val binding = holder.binding
 
         binding.tvUserName.text = user.name
-        binding.tvUserEmail.text = user.email
+        binding.tvUserEmail.text = latestMessageMap[user.uid]
+            ?.takeIf { it.isNotBlank() } ?: user.email
+        val lastMessageTime = latestMessageTimeMap[user.uid] ?: 0L
+        binding.tvUserLastMessageTime.visibility =
+            if (recentChatsOnly && lastMessageTime > 0L) View.VISIBLE else View.GONE
+        if (lastMessageTime > 0L) {
+            val pattern = if (isToday(lastMessageTime)) "hh:mm a" else "dd MMM"
+            binding.tvUserLastMessageTime.text = SimpleDateFormat(
+                pattern,
+                Locale.getDefault()
+            ).format(Date(lastMessageTime))
+        }
 
         binding.tvUserInitial.text =
             user.name.trim()
@@ -216,6 +233,15 @@ class UserAdapter(
         view.backgroundTintList = ColorStateList.valueOf(color)
     }
 
+    private fun isToday(timestamp: Long): Boolean {
+        val now = java.util.Calendar.getInstance()
+        val messageDate = java.util.Calendar.getInstance().apply {
+            timeInMillis = timestamp
+        }
+        return now.get(java.util.Calendar.YEAR) == messageDate.get(java.util.Calendar.YEAR) &&
+            now.get(java.util.Calendar.DAY_OF_YEAR) == messageDate.get(java.util.Calendar.DAY_OF_YEAR)
+    }
+
     private fun formatLastSeen(timestamp: Long): String {
 
         val formatter = SimpleDateFormat(
@@ -267,8 +293,12 @@ class UserAdapter(
                     document.get("participants") as? List<*>
 
                 if (participants?.contains(currentUid) == true) {
+                    hasChatMap[otherUid] = true
                     startMessagesUnreadListener(otherUid, chatId)
+                } else {
+                    hasChatMap[otherUid] = false
                 }
+                applyDisplayList()
 
             } else {
 
@@ -276,7 +306,10 @@ class UserAdapter(
                 unreadMessageListeners.remove(otherUid)
 
                 unreadCountMap[otherUid] = 0
-                updateUnreadRow(otherUid)
+                hasChatMap[otherUid] = false
+                latestMessageMap.remove(otherUid)
+                latestMessageTimeMap.remove(otherUid)
+                applyDisplayList()
             }
         }
 
@@ -303,17 +336,22 @@ class UserAdapter(
                     return@addSnapshotListener
                 }
 
-                val unreadCount = snapshot?.documents?.count { message ->
-
+                val messages = snapshot?.documents.orEmpty()
+                val unreadCount = messages.count { message ->
                     val senderId = message.getString("senderId")
                     val seen = message.getBoolean("seen") ?: false
-
                     senderId == otherUid && !seen
-
-                } ?: 0
+                }
+                val latestMessage = messages.maxByOrNull {
+                    it.getLong("timestamp") ?: 0L
+                }
+                latestMessageMap[otherUid] =
+                    latestMessage?.getString("text").orEmpty()
+                latestMessageTimeMap[otherUid] =
+                    latestMessage?.getLong("timestamp") ?: 0L
 
                 unreadCountMap[otherUid] = unreadCount
-                updateUnreadRow(otherUid)
+                applyDisplayList()
             }
 
         unreadMessageListeners[otherUid] = listener
@@ -394,14 +432,35 @@ class UserAdapter(
             privacySettingsMap.remove(uid)
         }
 
-        users.clear()
-        users.addAll(newUsers)
+        sourceUsers.clear()
+        sourceUsers.addAll(newUsers)
 
         newUsers.forEach { user ->
             startUnreadListener(user.uid)
         }
 
+        applyDisplayList()
+    }
+
+    fun setRecentChatsOnly(enabled: Boolean) {
+        recentChatsOnly = enabled
+        applyDisplayList()
+    }
+
+    private fun applyDisplayList() {
+        val displayedUsers = sourceUsers
+            .filter { !recentChatsOnly || hasChatMap[it.uid] == true }
+            .let { candidates ->
+                if (recentChatsOnly) {
+                    candidates.sortedByDescending { latestMessageTimeMap[it.uid] ?: 0L }
+                } else {
+                    candidates
+                }
+            }
+        users.clear()
+        users.addAll(displayedUsers)
         notifyDataSetChanged()
+        onDisplayListChanged(users.size)
     }
 
     override fun onDetachedFromRecyclerView(
@@ -438,6 +497,11 @@ class UserAdapter(
 
         statusMap.clear()
         unreadCountMap.clear()
+        hasChatMap.clear()
+        latestMessageMap.clear()
+        latestMessageTimeMap.clear()
         privacySettingsMap.clear()
+        sourceUsers.clear()
+        users.clear()
     }
 }

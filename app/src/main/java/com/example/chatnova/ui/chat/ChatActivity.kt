@@ -9,9 +9,10 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.data.model.ChatMessage
@@ -32,7 +33,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class ChatActivity : ComponentActivity() {
+class ChatActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityChatBinding
     private lateinit var viewModel: ChatViewModel
@@ -149,6 +150,9 @@ class ChatActivity : ComponentActivity() {
             },
             onReactionClick = { message ->
                 showReactionPicker(message)
+            },
+            onReceivedSwipeReply = { message ->
+                setReply(message)
             }
         )
 
@@ -163,8 +167,19 @@ class ChatActivity : ComponentActivity() {
 
         binding.etMessage.addTextChangedListener(typingTextWatcher)
 
+        binding.btnBackChat.setOnClickListener { finish() }
+        binding.btnSearchMessages.setOnClickListener { showMessageSearch() }
+
         binding.btnSend.setOnClickListener {
             sendMessage()
+        }
+        binding.etMessage.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendMessage()
+                true
+            } else {
+                false
+            }
         }
 
         binding.btnCancelReply.setOnClickListener {
@@ -178,11 +193,13 @@ class ChatActivity : ComponentActivity() {
 
             adapter.submitList(messages)
 
+            binding.tvEmptyMessages.text =
+                if (messages.isEmpty()) "Start your conversation" else "No matching messages"
             binding.tvEmptyMessages.visibility =
-                if (messages.isEmpty()) View.VISIBLE else View.GONE
+                if (adapter.itemCount == 0) View.VISIBLE else View.GONE
 
-            if (messages.isNotEmpty()) {
-                binding.rvMessages.scrollToPosition(messages.size - 1)
+            if (adapter.itemCount > 0) {
+                binding.rvMessages.scrollToPosition(adapter.itemCount - 1)
             }
         }
 
@@ -198,6 +215,47 @@ class ChatActivity : ComponentActivity() {
         }
     }
 
+    private fun showMessageSearch() {
+        val searchInput = EditText(this).apply {
+            hint = "Search messages"
+            isSingleLine = true
+            setPadding(48, 16, 48, 16)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Search in chat")
+            .setView(searchInput)
+            .setNegativeButton("Close", null)
+            .create()
+
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val matchCount = adapter.filterMessages(s?.toString().orEmpty())
+                binding.tvEmptyMessages.text =
+                    if (s.isNullOrBlank()) "Start your conversation" else "No matching messages"
+                binding.tvEmptyMessages.visibility =
+                    if (matchCount == 0) View.VISIBLE else View.GONE
+                if (matchCount > 0) {
+                    binding.rvMessages.scrollToPosition(matchCount - 1)
+                }
+            }
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        dialog.setOnDismissListener {
+            val messageCount = adapter.filterMessages("")
+            binding.tvEmptyMessages.text = "Start your conversation"
+            binding.tvEmptyMessages.visibility =
+                if (messageCount == 0) View.VISIBLE else View.GONE
+            if (messageCount > 0) {
+                binding.rvMessages.scrollToPosition(messageCount - 1)
+            }
+        }
+        dialog.show()
+    }
+
     private fun sendMessage() {
 
         val text = binding.etMessage.text.toString().trim()
@@ -209,6 +267,7 @@ class ChatActivity : ComponentActivity() {
 
         stopMyTypingStatus()
         binding.btnSend.isEnabled = false
+        binding.btnSend.alpha = 0.55f
 
         val reply = replyingTo
 
@@ -225,6 +284,7 @@ class ChatActivity : ComponentActivity() {
             runOnUiThread {
 
                 binding.btnSend.isEnabled = true
+                binding.btnSend.alpha = 1f
 
                 if (success) {
                     binding.etMessage.text.clear()
@@ -241,34 +301,91 @@ class ChatActivity : ComponentActivity() {
         }
     }
 
-    // Message options
+    // Own messages keep the existing actions. Holding a received message opens
+    // quick reactions plus Copy/Delete.
     private fun showMessageOptions(message: ChatMessage) {
-
-        val options = if (message.senderId == currentUid) {
-            arrayOf(
-                "Reply",
-                "Forward",
-                "React",
-                "Edit Message",
-                "Delete Message"
-            )
-        } else {
-            arrayOf("Reply", "Forward", "React")
+        if (message.senderId == currentUid) {
+            val options = arrayOf("Reply", "Forward", "React", "Edit Message", "Delete Message")
+            AlertDialog.Builder(this)
+                .setTitle("Message Options")
+                .setItems(options) { _, which ->
+                    when (options[which]) {
+                        "Reply" -> setReply(message)
+                        "Forward" -> showForwardUserPicker(message)
+                        "React" -> showReactionPicker(message)
+                        "Edit Message" -> showEditMessageDialog(message)
+                        "Delete Message" -> showDeleteMessageDialog(message)
+                    }
+                }
+                .show()
+            return
         }
 
-        AlertDialog.Builder(this)
-            .setTitle("Message Options")
-            .setItems(options) { _, which ->
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(20, 8, 20, 8)
+        }
+        val reactions = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+        val emojis = listOf("❤️", "👍", "😂", "😮", "😢", "🙏", "🔥")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("React to message")
+            .setView(content)
+            .create()
 
-                when (options[which]) {
-                    "Reply" -> setReply(message)
-                    "Forward" -> showForwardUserPicker(message)
-                    "React" -> showReactionPicker(message)
-                    "Edit Message" -> showEditMessageDialog(message)
-                    "Delete Message" -> showDeleteMessageDialog(message)
+        emojis.forEach { emoji ->
+            val item = android.widget.TextView(this).apply {
+                text = emoji
+                textSize = 24f
+                gravity = android.view.Gravity.CENTER
+                setPadding(5, 12, 5, 12)
+                setOnClickListener {
+                    reactionRepository.setReaction(chatId, message.id, currentUid, emoji) { success, error ->
+                        if (!success) runOnUiThread {
+                            Toast.makeText(this@ChatActivity, error ?: "Reaction failed.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    dialog.dismiss()
                 }
             }
-            .show()
+            reactions.addView(item, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        content.addView(reactions)
+
+        val actions = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+        val copy = android.widget.Button(this).apply {
+            text = "Copy"
+            setOnClickListener {
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Message", message.text))
+                Toast.makeText(this@ChatActivity, "Copied", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        val forward = android.widget.Button(this).apply {
+            text = "Forward"
+            setOnClickListener {
+                dialog.dismiss()
+                showForwardUserPicker(message)
+            }
+        }
+        val delete = android.widget.Button(this).apply {
+            text = "Delete"
+            setOnClickListener {
+                dialog.dismiss()
+                showDeleteMessageDialog(message)
+            }
+        }
+        actions.addView(copy, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(forward, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(delete, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(actions)
+        dialog.show()
     }
 
     // Emoji picker

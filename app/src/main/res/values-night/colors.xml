@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="primary">#A9B7FF</color>
+    <color name="primary_dark">#7188F0</color>
+    <color name="accent">#D0A0FF</color>
 
-    <color name="primary">#8B9AFF</color>
-    <color name="primary_dark">#536DFE</color>
-    <color name="accent">#B39DFF</color>
+    <color name="brand_blue">#203E78</color>
+    <color name="brand_purple">#8738D2</color>
+    <color name="brand_cyan">#09B9D1</color>
+    <color name="brand_splash">#4D3AA8</color>
 
-    <color name="background">#10131C</color>
-    <color name="surface">#191E2B</color>
+    <color name="background">#101321</color>
+    <color name="chat_canvas_start">#10182E</color>
+    <color name="chat_canvas_end">#181426</color>
+    <color name="surface">#1B2032</color>
 
-    <color name="text_primary">#F1F2F8</color>
-    <color name="text_secondary">#A1A8BA</color>
+    <color name="text_primary">#F2F3FC</color>
+    <color name="text_secondary">#ADB3C8</color>
 
-    <color name="input_background">#202638</color>
-    <color name="border">#30384B</color>
+    <color name="input_background">#252B40</color>
+    <color name="border">#343B53</color>
 
-    <color name="success">#4ADE80</color>
-    <color name="error">#FF7378</color>
+    <color name="success">#5BD5A8</color>
+    <color name="error">#FF8793</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-
 </resources>

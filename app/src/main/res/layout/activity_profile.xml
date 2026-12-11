@@ -14,7 +14,9 @@
         <Button
             android:id="@+id/btnBackHome"
             android:layout_width="wrap_content"
-            android:layout_height="45dp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
             android:backgroundTint="@color/surface"
             android:drawableStart="@drawable/ic_arrow_back"
             android:drawablePadding="7dp"

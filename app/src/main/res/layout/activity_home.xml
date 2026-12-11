@@ -30,7 +30,7 @@
         <EditText
             android:id="@+id/etSearchUsers"
             android:layout_width="125dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_home_search"
             android:drawableStart="@android:drawable/ic_menu_search"
             android:drawablePadding="5dp"
@@ -95,19 +95,55 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- PEOPLE HEADING -->
-    <LinearLayout
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/homeListToggle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        app:checkedButton="@id/btnRecentChats"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRecentChats"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="Recent"
+            android:textAllCaps="false"
+            android:textColor="@color/home_tab_text"
+            app:backgroundTint="@color/home_tab_background"
+            app:cornerRadius="16dp"
+            app:strokeWidth="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAllPeople"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="People"
+            android:textAllCaps="false"
+            android:textColor="@color/home_tab_text"
+            app:backgroundTint="@color/home_tab_background"
+            app:cornerRadius="16dp"
+            app:strokeWidth="0dp" />
+
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <!-- RECENT CHATS OR PEOPLE HEADING -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/tvHomeSectionTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="People on ChatNova"
+            android:text="Recent chats"
             android:textColor="@color/text_primary"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -145,14 +181,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/primary"
             android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layoutUsersLoading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <include layout="@layout/item_user_skeleton" />
+            <include layout="@layout/item_user_skeleton" />
+            <include layout="@layout/item_user_skeleton" />
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvEmptyUsers"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            app:drawableTopCompat="@drawable/ic_empty_chat"
+            android:drawablePadding="12dp"
             android:gravity="center"
             android:padding="20dp"
             android:text="No other users found yet."

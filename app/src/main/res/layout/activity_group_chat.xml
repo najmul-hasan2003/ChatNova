@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background"
+    android:background="@drawable/bg_chat_canvas"
     android:padding="12dp">
 
     <LinearLayout
@@ -16,10 +16,11 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"
-            android:layout_width="45dp"
-            android:layout_height="45dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            android:contentDescription="Back to groups"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:padding="0dp"
@@ -61,12 +62,21 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMembers"
-            android:layout_width="45dp"
-            android:layout_height="42dp"
-            android:minWidth="0dp"
-            android:text="⋮"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:padding="0dp"
+            android:contentDescription="View group members"
+            app:icon="@drawable/ic_group_members"
+            app:iconTint="@color/primary"
+            app:iconSize="22dp"
+            app:iconPadding="0dp"
+            app:iconGravity="textStart"
             app:backgroundTint="@color/input_background"
             app:cornerRadius="13dp" />
 
@@ -98,7 +108,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            app:drawableTopCompat="@drawable/ic_empty_chat"
+            android:drawablePadding="12dp"
             android:gravity="center"
+            android:padding="24dp"
             android:text="Start the group conversation"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
@@ -108,19 +121,25 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:background="@drawable/bg_chat_composer"
-        android:paddingHorizontal="10dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp">
 
         <EditText
             android:id="@+id/etGroupMessage"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:minHeight="48dp"
+            android:maxHeight="112dp"
             android:background="@android:color/transparent"
             android:hint="Message the group..."
+            android:inputType="textCapSentences|textMultiLine"
+            android:imeOptions="actionSend"
+            android:maxLines="4"
             android:paddingHorizontal="10dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary"
@@ -129,8 +148,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSendGroupMessage"
             android:layout_width="48dp"
-            android:layout_height="44dp"
-            android:minWidth="0dp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:contentDescription="Send group message"
             android:text="➤"
             android:textColor="@color/white"
             android:textSize="18sp"
