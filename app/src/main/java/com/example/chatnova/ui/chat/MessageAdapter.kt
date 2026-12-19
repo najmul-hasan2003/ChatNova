@@ -109,18 +109,22 @@ class MessageAdapter(
                     message.seen -> {
                         binding.tvMessageStatus.text = "✓✓"
                         binding.tvMessageStatus.setTextColor(
-                            Color.parseColor("#2196F3")
+                            Color.parseColor("#FFFFFF")
                         )
                     }
 
                     message.delivered -> {
                         binding.tvMessageStatus.text = "✓✓"
-                        binding.tvMessageStatus.setTextColor(Color.GRAY)
+                        binding.tvMessageStatus.setTextColor(
+                            Color.parseColor("#CCE8FF")
+                        )
                     }
 
                     else -> {
                         binding.tvMessageStatus.text = "✓"
-                        binding.tvMessageStatus.setTextColor(Color.GRAY)
+                        binding.tvMessageStatus.setTextColor(
+                            Color.parseColor("#CCE8FF")
+                        )
                     }
                 }
 

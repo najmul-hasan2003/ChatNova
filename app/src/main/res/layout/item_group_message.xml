@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingHorizontal="7dp"
-    android:paddingVertical="5dp">
+    android:paddingVertical="3dp">
 
     <LinearLayout
         android:id="@+id/messageContainer"
@@ -17,17 +17,19 @@
             android:id="@+id/messageBubble"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="300dp"
-            android:orientation="vertical"
             android:background="@drawable/bg_group_message_sent"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="11dp">
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="7dp">
 
             <TextView
                 android:id="@+id/tvSenderName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sender"
+                android:layout_marginBottom="2dp"
+                tools:text="Sender"
                 android:textColor="@color/primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -36,9 +38,10 @@
                 android:id="@+id/tvMessageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Message text"
-                android:textColor="@color/text_primary"
+                android:lineSpacingExtra="2dp"
+                android:maxWidth="268dp"
+                tools:text="Message text"
+                android:textColor="@color/chat_sent_text"
                 android:textSize="15sp" />
 
             <TextView
@@ -46,10 +49,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
-                android:layout_marginTop="6dp"
-                android:text="10:30 AM"
-                android:textColor="@color/text_secondary"
-                android:textSize="10sp" />
+                android:layout_marginTop="4dp"
+                tools:text="10:30 AM"
+                android:textColor="@color/chat_sent_time"
+                android:textSize="11sp" />
 
         </LinearLayout>
 

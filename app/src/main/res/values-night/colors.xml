@@ -1,30 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark surfaces keep the reference palette while preserving readable contrast. -->
+    <!-- ChatNova Brand Palette (Dark Mode - Premium Navy Theme) -->
     <color name="primary">#A78BFA</color>
-    <color name="primary_dark">#8665F3</color>
-    <color name="accent">#28D2F2</color>
+    <color name="primary_dark">#5936B8</color>
+    <color name="accent">#22D3EE</color>
 
-    <color name="brand_blue">#142B62</color>
-    <color name="brand_purple">#8B4AFF</color>
-    <color name="brand_cyan">#17C8ED</color>
-    <color name="brand_splash">#4938C2</color>
+    <color name="brand_navy">#183B72</color>
+    <color name="brand_blue">#183B72</color>
+    <color name="brand_purple">#6E42E5</color>
+    <color name="brand_violet">#8B35D7</color>
+    <color name="brand_cyan">#08B9D8</color>
+    <color name="brand_splash">#183B72</color>
 
-    <color name="background">#080E20</color>
-    <color name="legacy_navigation_bar">#080E20</color>
-    <color name="chat_canvas_start">#070D20</color>
-    <color name="chat_canvas_end">#151638</color>
-    <color name="surface">#121C36</color>
+    <!-- Surfaces & Backgrounds -->
+    <color name="background">#0D1220</color>
+    <color name="legacy_navigation_bar">#0D1220</color>
+    <color name="surface">#171F30</color>
+    <color name="surface_elevated">#1E283D</color>
+    <color name="input_background">#1B253A</color>
+    <color name="divider">#28344E</color>
+    <color name="border">#2A3652</color>
 
-    <color name="text_primary">#F4F6FF</color>
-    <color name="text_secondary">#B1BCD8</color>
+    <!-- Typography -->
+    <color name="text_primary">#F1F4FC</color>
+    <color name="text_secondary">#AAB5D0</color>
+    <color name="text_hint">#7B88A6</color>
 
-    <color name="input_background">#17223E</color>
-    <color name="chat_received_background">#1B294A</color>
-    <color name="border">#29375B</color>
+    <!-- Chat Specific -->
+    <color name="chat_canvas_start">#0D1220</color>
+    <color name="chat_canvas_center">#10172A</color>
+    <color name="chat_canvas_end">#181B38</color>
+    <color name="chat_received_background">#202C48</color>
+    <color name="chat_header_background">#111829</color>
+    <color name="chat_chip_background">#1C263D</color>
+    <color name="chat_reply_accent">#A78BFA</color>
+    <color name="chat_reply_bg_sent">#2EFFFFFF</color>
+    <color name="chat_reply_bg_received">#22A78BFA</color>
+    <color name="chat_composer_background">#171F30</color>
 
-    <color name="success">#55D7AD</color>
-    <color name="error">#FF8297</color>
+    <!-- Navigation -->
+    <color name="nav_active_bg">#28244A</color>
+    <color name="nav_icon_active">#A78BFA</color>
+    <color name="nav_icon_inactive">#7F8CA8</color>
+
+    <!-- Semantic -->
+    <color name="success">#34D399</color>
+    <color name="online_green">#34D399</color>
+    <color name="warning">#FBBF24</color>
+    <color name="error">#FB7185</color>
+    <color name="status_seen_tint">#E0F7FF</color>
+    <color name="status_delivered_tint">#C7D2FE</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

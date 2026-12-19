@@ -5,44 +5,64 @@
     android:layout_height="wrap_content"
     android:gravity="start"
     android:orientation="vertical"
-    android:paddingVertical="5dp">
+    android:paddingStart="0dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="52dp"
+    android:paddingBottom="3dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:background="@drawable/bg_message_received"
-        android:paddingHorizontal="15dp"
-        android:paddingVertical="11dp">
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="7dp">
 
         <TextView
             android:id="@+id/tvForwardedLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="3dp"
             tools:text="Forwarded"
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
+            android:textStyle="italic"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvReplyTo"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_message_reply"
-            android:padding="7dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
+            android:background="@drawable/bg_message_reply_received"
+            android:maxWidth="250dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvMessageText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="280dp"
-            android:textColor="@color/text_primary"
             android:lineSpacingExtra="2dp"
+            android:maxWidth="268dp"
+            tools:text="Hey! How are you?"
+            android:textColor="@color/text_primary"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tvMessageTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            tools:text="9:32 AM"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
 
     </LinearLayout>
 
@@ -50,26 +70,19 @@
         android:id="@+id/tvReactions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:minWidth="48dp"
-        android:minHeight="44dp"
-        android:background="@drawable/bg_chat_reaction"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="-6dp"
+        android:background="@drawable/bg_reaction_bar"
         android:clickable="true"
-        android:focusable="true"
         android:contentDescription="Message reactions"
+        android:focusable="true"
         android:gravity="center"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp"
+        android:minWidth="36dp"
+        android:minHeight="28dp"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="3dp"
         android:textColor="@color/text_primary"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/tvMessageTime"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="11sp" />
 
 </LinearLayout>

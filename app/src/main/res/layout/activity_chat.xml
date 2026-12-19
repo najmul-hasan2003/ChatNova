@@ -6,65 +6,87 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/bg_chat_canvas"
-    android:padding="14dp">
+    android:background="@drawable/bg_chat_canvas">
 
-    <!-- Premium Chat Header -->
+    <!-- Clean Full-Width Chat Header (WhatsApp + Messenger style) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="68dp"
+        android:background="@drawable/bg_header_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:background="@drawable/bg_surface_card"
-        android:paddingHorizontal="10dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBackChat"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:minWidth="44dp"
+            android:minHeight="44dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:padding="0dp"
             android:contentDescription="Back"
             app:icon="@drawable/ic_arrow_back"
-            app:iconTint="@color/primary"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
-            app:backgroundTint="@color/input_background"
-            app:cornerRadius="14dp" />
+            app:iconSize="23dp"
+            app:iconTint="@color/text_primary" />
 
+        <!-- Avatar with Online Ring -->
         <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp">
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="2dp">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/ivChatAvatar"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
                 app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
 
             <TextView
                 android:id="@+id/tvChatInitial"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_home_avatar"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_profile_avatar"
                 android:gravity="center"
                 tools:text="U"
-                android:textColor="@color/primary"
+                android:textColor="@color/white"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
+            <FrameLayout
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/bg_back_button"
+                android:padding="2dp">
+
+                <View
+                    android:id="@+id/tvChatStatusDot"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_status_dot" />
+
+            </FrameLayout>
+
         </FrameLayout>
 
-        <!-- User Information -->
+        <!-- User Name & Status -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -72,35 +94,23 @@
                 android:id="@+id/tvChatName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                tools:text="User Name"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                tools:text="Sarah Wilson"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/tvChatStatus"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/tvChatStatusDot"
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_status_dot" />
-
-                <TextView
-                    android:id="@+id/tvChatStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    tools:text="Offline"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-            </LinearLayout>
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="Online"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tvChatEmail"
@@ -112,63 +122,64 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSearchMessages"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="6dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:contentDescription="Search messages"
-            app:icon="@android:drawable/ic_menu_search"
-            app:iconTint="@color/text_primary"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp"
-            app:backgroundTint="@color/input_background"
-            app:cornerRadius="14dp" />
-
-        <!-- Premium Audio Call Button -->
-        <com.example.chatnova.ui.call.CallLaunchButton
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:tag="AUDIO"
-            android:gravity="center"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="40dp"
+            android:minHeight="40dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:insetLeft="0dp"
             android:insetRight="0dp"
+            android:padding="0dp"
+            android:contentDescription="Search messages"
+            app:icon="@drawable/ic_search"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="21dp"
+            app:iconTint="@color/text_primary" />
+
+        <!-- Audio Call Button -->
+        <com.example.chatnova.ui.call.CallLaunchButton
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="2dp"
+            android:tag="AUDIO"
+            android:minWidth="40dp"
+            android:minHeight="40dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:padding="0dp"
             android:contentDescription="Audio call"
             app:icon="@drawable/ic_call_audio"
             app:iconGravity="textStart"
-            app:iconSize="23dp"
+            app:iconSize="21dp"
             app:iconPadding="0dp"
-            app:iconTint="@color/white"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="15dp" />
+            app:iconTint="@color/primary" />
 
-        <!-- Premium Video Call Button -->
+        <!-- Video Call Button -->
         <com.example.chatnova.ui.call.CallLaunchButton
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="2dp"
             android:tag="VIDEO"
-            android:gravity="center"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
+            android:minWidth="40dp"
+            android:minHeight="40dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:insetLeft="0dp"
             android:insetRight="0dp"
+            android:padding="0dp"
             android:contentDescription="Video call"
             app:icon="@drawable/ic_call_video"
             app:iconGravity="textStart"
-            app:iconSize="23dp"
+            app:iconSize="22dp"
             app:iconPadding="0dp"
-            app:iconTint="@color/white"
-            app:backgroundTint="@color/accent"
-            app:cornerRadius="15dp" />
+            app:iconTint="@color/accent" />
 
     </LinearLayout>
 
@@ -176,10 +187,9 @@
         android:id="@+id/tvInternetBanner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/bg_home_search"
+        android:background="@color/surface"
         android:gravity="center"
-        android:padding="7dp"
+        android:paddingVertical="6dp"
         android:textColor="@color/error"
         android:textSize="12sp"
         android:textStyle="bold"
@@ -190,60 +200,59 @@
         android:id="@+id/layoutPinnedMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_chat_reply_preview"
+        android:background="@drawable/bg_encryption_banner"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="6dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="8dp"
+        android:paddingVertical="6dp"
         android:visibility="gone">
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_reply_accent_bar" />
 
         <TextView
             android:id="@+id/tvPinnedMessage"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:maxLines="2"
             android:ellipsize="end"
-            android:paddingVertical="10dp"
+            android:maxLines="2"
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUnpinMessage"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="36dp"
             android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
             android:text="Unpin"
             android:textAllCaps="false"
-            android:textSize="12sp"
-            app:backgroundTint="@color/input_background"
-            app:cornerRadius="12dp" />
+            android:textColor="@color/primary"
+            android:textSize="12sp" />
 
     </LinearLayout>
 
-    <!-- Typing Indicator -->
-    <TextView
-        android:id="@+id/tvTypingIndicator"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="7dp"
-        android:textColor="@color/primary"
-        android:textSize="12sp"
-        android:visibility="gone" />
-
-    <!-- Messages -->
+    <!-- Messages Area -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="10dp">
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvMessages"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="10dp"
             android:paddingBottom="10dp" />
 
         <TextView
@@ -262,72 +271,115 @@
 
     </FrameLayout>
 
-    <!-- Reply Preview -->
+    <!-- Typing Indicator Pill -->
+    <TextView
+        android:id="@+id/tvTypingIndicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_date_chip"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="5dp"
+        android:textColor="@color/primary"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Reply Preview Bar -->
     <LinearLayout
         android:id="@+id/layoutReplyPreview"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_encryption_banner"
         android:gravity="center_vertical"
-        android:background="@drawable/bg_chat_reply_preview"
-        android:padding="10dp"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp"
+        android:paddingVertical="6dp"
         android:visibility="gone">
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_reply_accent_bar" />
 
         <TextView
             android:id="@+id/tvReplyPreview"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:textColor="@color/text_primary"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelReply"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:minWidth="38dp"
+            android:minHeight="38dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
             android:contentDescription="Cancel reply"
-            android:text="×"
-            android:textSize="20sp"
-            android:textColor="@color/text_primary"
-            android:backgroundTint="@color/input_background" />
+            android:text=""
+            app:icon="@drawable/ic_close"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="18dp"
+            app:iconTint="@color/text_secondary" />
 
     </LinearLayout>
 
-    <!-- Message Composer -->
+    <!-- Floating Message Composer + Circular Gradient Send Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
+        android:gravity="bottom"
         android:orientation="horizontal"
-        android:background="@drawable/bg_chat_composer"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="5dp">
+        android:paddingHorizontal="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="10dp">
 
-        <EditText
-            android:id="@+id/etMessage"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="@drawable/bg_chat_composer"
+            android:gravity="center_vertical"
             android:minHeight="48dp"
-            android:maxHeight="112dp"
-            android:autofillHints="none"
-            android:background="@android:color/transparent"
-            android:hint="Write a message..."
-            android:inputType="textCapSentences|textMultiLine"
-            android:imeOptions="actionSend"
-            android:maxLines="4"
-            android:paddingHorizontal="10dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="14sp" />
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="2dp">
+
+            <EditText
+                android:id="@+id/etMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:maxHeight="116dp"
+                android:autofillHints="none"
+                android:background="@android:color/transparent"
+                android:hint="Type a message..."
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="4"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSend"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:layout_marginStart="8dp"
             android:minWidth="48dp"
             android:minHeight="48dp"
             android:insetTop="0dp"
@@ -335,14 +387,14 @@
             android:insetLeft="0dp"
             android:insetRight="0dp"
             android:padding="0dp"
+            android:background="@drawable/bg_circle_gradient"
             android:contentDescription="Send message"
+            app:backgroundTint="@null"
             app:icon="@drawable/ic_send_message"
-            app:iconTint="@color/white"
-            app:iconSize="22dp"
-            app:iconPadding="0dp"
             app:iconGravity="textStart"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="16dp" />
+            app:iconPadding="0dp"
+            app:iconSize="21dp"
+            app:iconTint="@color/white" />
 
     </LinearLayout>
 

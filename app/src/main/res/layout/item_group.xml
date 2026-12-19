@@ -1,38 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/border"
-    app:strokeWidth="1dp">
+    android:background="?attr/selectableItemBackground"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="14dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="12dp">
 
-        <TextView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_home_avatar"
-            android:gravity="center"
-            tools:text="G"
-            android:textColor="@color/primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_profile_avatar"
+            android:contentDescription="Group avatar"
+            android:padding="13dp"
+            android:src="@drawable/ic_group_members"
+            app:tint="@color/white" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="13dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -49,25 +45,21 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    tools:text="Group Name"
+                    tools:text="ChatNova Team"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvGroupMembers"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="26dp"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_home_search"
-                    app:drawableStartCompat="@drawable/ic_group_members"
-                    android:drawablePadding="4dp"
-                    app:drawableTint="@color/primary"
+                    android:background="@drawable/bg_date_chip"
                     android:gravity="center"
                     android:maxLines="1"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    tools:text="3 members"
+                    android:paddingHorizontal="10dp"
+                    tools:text="5 members"
                     android:textColor="@color/primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -78,15 +70,22 @@
                 android:id="@+id/tvGroupLastMessage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                tools:text="Last message"
+                tools:text="Start a conversation"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
         </LinearLayout>
 
     </LinearLayout>
 
-</com.google.android.material.card.MaterialCardView>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="74dp"
+        android:layout_marginEnd="10dp"
+        android:background="@color/divider" />
+
+</LinearLayout>

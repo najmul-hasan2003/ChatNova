@@ -68,6 +68,22 @@ class GroupMessageAdapter(
             }
         )
 
+        val context = holder.itemView.context
+        holder.binding.tvMessageText.setTextColor(
+            androidx.core.content.ContextCompat.getColor(
+                context,
+                if (mine) com.example.chatnova.R.color.chat_sent_text
+                else com.example.chatnova.R.color.text_primary
+            )
+        )
+        holder.binding.tvMessageTime.setTextColor(
+            androidx.core.content.ContextCompat.getColor(
+                context,
+                if (mine) com.example.chatnova.R.color.chat_sent_time
+                else com.example.chatnova.R.color.text_secondary
+            )
+        )
+
         holder.binding.root.setOnLongClickListener {
             onLongClick(message)
             true

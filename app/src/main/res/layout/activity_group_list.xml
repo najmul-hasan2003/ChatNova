@@ -4,77 +4,82 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background"
-    android:padding="16dp">
+    android:background="@color/background">
 
+    <!-- Unified Clean Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="62dp"
+        android:layout_height="64dp"
+        android:background="@drawable/bg_header_surface"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="14dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"
-            android:contentDescription="Back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:minWidth="44dp"
+            android:minHeight="44dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
             android:padding="0dp"
-            android:gravity="center"
-            android:text="←"
-            android:textColor="@color/text_primary"
-            android:textSize="24sp"
-            android:includeFontPadding="false"
-            app:backgroundTint="@color/surface"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/primary"
-            app:strokeWidth="1dp" />
+            android:contentDescription="Back"
+            app:icon="@drawable/ic_arrow_back"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="23dp"
+            app:iconTint="@color/text_primary" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="My Groups"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCreateGroup"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:contentDescription="Create group"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:minWidth="44dp"
+            android:minHeight="44dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
             android:padding="0dp"
+            android:background="@drawable/bg_circle_gradient"
+            android:contentDescription="Create group"
+            app:backgroundTint="@null"
             app:icon="@drawable/ic_group_add"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
-            app:iconSize="23dp"
-            app:iconTint="@color/white"
-            app:backgroundTint="@color/primary"
-            app:cornerRadius="16dp" />
+            app:iconSize="22dp"
+            app:iconTint="@color/white" />
 
     </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="15dp">
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvGroups"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="10dp" />
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp" />
 
         <ProgressBar
             android:id="@+id/progressGroups"
@@ -89,7 +94,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            app:drawableTopCompat="@drawable/ic_empty_chat"
+            android:drawablePadding="12dp"
             android:gravity="center"
+            android:padding="24dp"
             android:text="No groups yet. Create your first group."
             android:textColor="@color/text_secondary"
             android:textSize="14sp"

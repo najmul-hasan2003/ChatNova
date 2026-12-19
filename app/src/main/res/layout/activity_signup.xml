@@ -1,110 +1,167 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="@drawable/bg_chat_canvas"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:padding="22dp">
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="28dp">
 
         <TextView
-            android:layout_width="70dp"
-            android:layout_height="70dp"
-            android:layout_marginTop="18dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_auth_brand"
             android:gravity="center"
             android:text="CN"
             android:textColor="@color/white"
-            android:textSize="24sp"
+            android:textSize="25sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="15dp"
+            android:layout_marginTop="14dp"
             android:text="Create Account"
             android:textColor="@color/text_primary"
-            android:textSize="25sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Join ChatNova and start messaging."
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
+            android:layout_marginTop="24dp"
             android:background="@drawable/bg_surface_card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="22dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Full Name"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etName"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
+                android:layout_marginTop="6dp"
+                android:autofillHints="name"
                 android:background="@drawable/bg_input"
                 android:hint="Full Name"
                 android:inputType="textPersonName|textCapWords"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary" />
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Email"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="13dp"
+                android:layout_marginTop="6dp"
+                android:autofillHints="emailAddress"
                 android:background="@drawable/bg_input"
                 android:hint="Email Address"
                 android:inputType="textEmailAddress"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary" />
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Password"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="13dp"
+                android:layout_marginTop="6dp"
+                android:autofillHints="newPassword"
                 android:background="@drawable/bg_input"
                 android:hint="Password"
                 android:inputType="textPassword"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary" />
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Confirm Password"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etConfirmPassword"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="13dp"
+                android:layout_marginTop="6dp"
+                android:autofillHints="newPassword"
                 android:background="@drawable/bg_input"
                 android:hint="Confirm Password"
                 android:inputType="textPassword"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary" />
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
 
             <ProgressBar
                 android:id="@+id/progressSignup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginTop="15dp"
+                android:layout_marginTop="14dp"
+                android:indeterminateTint="@color/primary"
                 android:visibility="gone" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSignup"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="20dp"
-                android:backgroundTint="@color/primary"
+                android:background="@drawable/bg_button_gradient"
                 android:text="Create Account"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textStyle="bold" />
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
 
         </LinearLayout>
 
@@ -116,6 +173,7 @@
             android:padding="10dp"
             android:text="Already have an account? Login"
             android:textColor="@color/primary"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
     </LinearLayout>
