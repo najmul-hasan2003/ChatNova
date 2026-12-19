@@ -83,7 +83,8 @@ class WebRtcCallClient(
         if (initialized) return true
 
         try {
-            eglBase = EglBase.create()
+            val currentEglBase = EglBase.create()
+            eglBase = currentEglBase
 
             PeerConnectionFactory.initialize(
                 PeerConnectionFactory.InitializationOptions
@@ -99,14 +100,14 @@ class WebRtcCallClient(
                 .setAudioDeviceModule(audioModule)
                 .setVideoEncoderFactory(
                     DefaultVideoEncoderFactory(
-                        eglBase!!.eglBaseContext,
+                        currentEglBase.eglBaseContext,
                         true,
                         true
                     )
                 )
                 .setVideoDecoderFactory(
                     DefaultVideoDecoderFactory(
-                        eglBase!!.eglBaseContext
+                        currentEglBase.eglBaseContext
                     )
                 )
                 .createPeerConnectionFactory()
@@ -119,7 +120,7 @@ class WebRtcCallClient(
             // SurfaceView Z-order after it has been attached to the window.
             localRenderer?.let { renderer ->
                 renderer.init(
-                    eglBase!!.eglBaseContext,
+                    currentEglBase.eglBaseContext,
                     object : RendererCommon.RendererEvents {
                         override fun onFirstFrameRendered() {
                             Log.d(TAG, "LOCAL RENDERER FIRST FRAME RENDERED")
@@ -142,7 +143,7 @@ class WebRtcCallClient(
 
             remoteRenderer?.let { renderer ->
                 renderer.init(
-                    eglBase!!.eglBaseContext,
+                    currentEglBase.eglBaseContext,
                     object : RendererCommon.RendererEvents {
                         override fun onFirstFrameRendered() {
                             Log.d(TAG, "REMOTE RENDERER FIRST FRAME RENDERED")
@@ -226,13 +227,16 @@ class WebRtcCallClient(
 
         val renderer = localRenderer
             ?: throw IllegalStateException("Local video preview renderer is missing.")
+        val currentEglBase = eglBase
+            ?: throw IllegalStateException("WebRTC EGL context is unavailable.")
 
-        videoSource = currentFactory.createVideoSource(false)
+        val currentVideoSource = currentFactory.createVideoSource(false)
+        videoSource = currentVideoSource
 
         surfaceTextureHelper =
             SurfaceTextureHelper.create(
                 "ChatNovaCameraThread",
-                eglBase!!.eglBaseContext
+                currentEglBase.eglBaseContext
             )
 
         val enumerator = Camera2Enumerator(context)
@@ -267,7 +271,7 @@ class WebRtcCallClient(
         capturer.initialize(
             surfaceTextureHelper,
             context.applicationContext,
-            videoSource!!.capturerObserver
+            currentVideoSource.capturerObserver
         )
 
         // Create the local video track first.

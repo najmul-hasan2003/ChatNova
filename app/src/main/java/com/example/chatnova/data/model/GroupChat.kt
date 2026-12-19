@@ -5,6 +5,7 @@ data class GroupChat(
     val name: String = "",
     val createdBy: String = "",
     val members: List<String> = emptyList(),
+    val admins: List<String> = emptyList(),
     val memberNames: Map<String, String> = emptyMap(),
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,

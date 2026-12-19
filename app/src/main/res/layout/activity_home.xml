@@ -2,6 +2,7 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -18,30 +19,69 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <LinearLayout
+            android:id="@+id/tvHomeTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="ChatNova"
-            android:textColor="@color/primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ChatNova"
+                android:textColor="@color/primary"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHomeNetworkStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnOpenUserSearch"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Search people"
+            android:padding="10dp"
+            android:src="@android:drawable/ic_menu_search"
+            app:tint="@color/primary" />
 
         <EditText
             android:id="@+id/etSearchUsers"
-            android:layout_width="125dp"
-            android:layout_height="48dp"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:autofillHints="name"
             android:background="@drawable/bg_home_search"
             android:drawableStart="@android:drawable/ic_menu_search"
-            android:drawablePadding="5dp"
-            android:hint="Search..."
+            android:drawablePadding="8dp"
+            android:hint="Search people..."
+            android:imeOptions="actionSearch"
             android:inputType="text"
-            android:paddingStart="9dp"
-            android:paddingEnd="5dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
             android:singleLine="true"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btnCloseUserSearch"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Close search"
+            android:padding="10dp"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="@color/text_secondary"
+            android:visibility="gone" />
 
     </LinearLayout>
 
@@ -49,7 +89,9 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:layout_marginTop="9dp"
+        android:layout_marginEnd="8dp"
         app:cardBackgroundColor="@color/surface"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
@@ -70,7 +112,7 @@
                 android:layout_height="wrap_content"
                 android:text="WELCOME BACK"
                 android:textColor="@color/primary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.12" />
 
@@ -79,9 +121,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="User"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="User"
                 android:textColor="@color/text_primary"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <!-- Retained for HomeActivity binding compatibility -->
@@ -148,16 +192,30 @@
             android:textSize="19sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvHomeInitial"
+        <FrameLayout
             android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_home_avatar"
-            android:gravity="center"
-            android:text="C"
-            android:textColor="@color/primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_height="36dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivHomeAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
+
+            <TextView
+                android:id="@+id/tvHomeInitial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_home_avatar"
+                android:gravity="center"
+                tools:text="C"
+                android:textColor="@color/primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        </FrameLayout>
 
     </LinearLayout>
 
@@ -205,7 +263,7 @@
             android:drawablePadding="12dp"
             android:gravity="center"
             android:padding="20dp"
-            android:text="No other users found yet."
+            tools:text="No other users found yet."
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             android:visibility="gone" />
@@ -224,7 +282,7 @@
         android:padding="5dp">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnProfile"
+            android:id="@+id/btnChat"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -233,11 +291,11 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:padding="3dp"
-            android:text="My Profile"
+            android:text="Chat"
             android:textAllCaps="false"
             android:textColor="@color/primary"
             android:textSize="11sp"
-            app:icon="@drawable/ic_nav_profile"
+            app:icon="@drawable/ic_nav_chat"
             app:iconGravity="top"
             app:iconPadding="2dp"
             app:iconSize="21dp"
@@ -261,6 +319,28 @@
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
             app:icon="@drawable/ic_nav_groups"
+            app:iconGravity="top"
+            app:iconPadding="2dp"
+            app:iconSize="21dp"
+            app:iconTint="@color/text_secondary"
+            app:backgroundTint="@color/surface"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnProfile"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="3dp"
+            android:text="Profile"
+            android:textAllCaps="false"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            app:icon="@drawable/ic_nav_profile"
             app:iconGravity="top"
             app:iconPadding="2dp"
             app:iconSize="21dp"

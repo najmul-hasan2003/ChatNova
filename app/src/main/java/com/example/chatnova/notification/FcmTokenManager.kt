@@ -40,6 +40,31 @@ object FcmTokenManager {
         synchronizeToken(context, token)
     }
 
+    fun removeCurrentToken(
+        context: Context,
+        onComplete: () -> Unit = {}
+    ) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val savedUid = preferences.getString(KEY_UID, null)
+        val savedToken = preferences.getString(KEY_TOKEN, null)
+
+        if (uid.isNullOrBlank() || savedUid != uid || savedToken.isNullOrBlank()) {
+            onComplete()
+            return
+        }
+
+        firestore.collection("users")
+            .document(uid)
+            .collection("fcmTokens")
+            .document(savedToken)
+            .delete()
+            .addOnCompleteListener {
+                preferences.edit().remove(KEY_UID).apply()
+                onComplete()
+            }
+    }
+
     private fun synchronizeToken(
         context: Context,
         token: String

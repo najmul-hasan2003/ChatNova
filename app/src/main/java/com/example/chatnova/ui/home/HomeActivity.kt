@@ -12,16 +12,21 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bumptech.glide.Glide
 import com.example.chatnova.data.model.ChatUser
+import com.example.chatnova.data.network.InternetConnectivityMonitor
 import com.example.chatnova.data.presence.PresenceManager
+import com.example.chatnova.data.repository.UserRepository
 import com.example.chatnova.databinding.ActivityHomeBinding
 import com.example.chatnova.notification.FcmTokenManager
+import com.example.chatnova.notification.IncomingCallRouter
 import com.example.chatnova.ui.auth.LoginActivity
 import com.example.chatnova.ui.chat.ChatActivity
 import com.example.chatnova.ui.group.GroupListActivity
@@ -41,6 +46,7 @@ class HomeActivity : AppCompatActivity() {
 
     private var allUsers: List<ChatUser> = emptyList()
     private var showingRecentChats = true
+    private lateinit var internetMonitor: InternetConnectivityMonitor
 
     private val notificationPermissionLauncher =
         registerForActivityResult(
@@ -64,6 +70,15 @@ class HomeActivity : AppCompatActivity() {
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        internetMonitor = InternetConnectivityMonitor(this) { connected ->
+            binding.tvHomeNetworkStatus.text =
+                if (connected) "Internet connected" else "No internet"
+            binding.tvHomeNetworkStatus.setTextColor(
+                if (connected) android.graphics.Color.parseColor("#20A86B")
+                else ContextCompat.getColor(this, com.example.chatnova.R.color.error)
+            )
+        }
+
         val currentUser = FirebaseAuth.getInstance().currentUser
 
         if (currentUser == null) {
@@ -71,7 +86,10 @@ class HomeActivity : AppCompatActivity() {
             return
         }
 
-        requestNotificationPermission()
+        val pendingIncomingCall = IncomingCallRouter.createIntent(this, intent)
+        if (pendingIncomingCall == null) {
+            requestNotificationPermission()
+        }
         FcmTokenManager.syncCurrentUser(this)
 
         val displayName = currentUser.displayName
@@ -145,6 +163,21 @@ class HomeActivity : AppCompatActivity() {
             }
         )
 
+        binding.btnOpenUserSearch.setOnClickListener {
+            openUserSearch()
+        }
+
+        binding.btnCloseUserSearch.setOnClickListener {
+            closeUserSearch()
+        }
+
+        binding.etSearchUsers.setOnEditorActionListener { view, _, _ ->
+            getSystemService(InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(view.windowToken, 0)
+            view.clearFocus()
+            true
+        }
+
         usersViewModel.usersState.observe(this) { state ->
 
             when (state) {
@@ -187,6 +220,10 @@ class HomeActivity : AppCompatActivity() {
 
         usersViewModel.loadUsers(currentUser.uid)
 
+        binding.btnChat.setOnClickListener {
+            binding.rvUsers.smoothScrollToPosition(0)
+        }
+
         binding.btnProfile.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
@@ -199,7 +236,31 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
+        pendingIncomingCall?.let { callIntent ->
+            binding.root.post {
+                if (!isFinishing && !isDestroyed) {
+                    startActivity(callIntent)
+                }
+            }
+        }
+    }
 
+    override fun onStart() {
+        super.onStart()
+        if (::internetMonitor.isInitialized) internetMonitor.start()
+    }
+
+    override fun onStop() {
+        if (::internetMonitor.isInitialized) internetMonitor.stop()
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        IncomingCallRouter.createIntent(this, intent)?.let { callIntent ->
+            startActivity(callIntent)
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -245,6 +306,31 @@ class HomeActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun openUserSearch() {
+        binding.tvHomeTitle.visibility = View.GONE
+        binding.btnOpenUserSearch.visibility = View.GONE
+        binding.etSearchUsers.visibility = View.VISIBLE
+        binding.btnCloseUserSearch.visibility = View.VISIBLE
+        binding.etSearchUsers.requestFocus()
+
+        binding.etSearchUsers.post {
+            getSystemService(InputMethodManager::class.java)
+                ?.showSoftInput(binding.etSearchUsers, 0)
+        }
+    }
+
+    private fun closeUserSearch() {
+        getSystemService(InputMethodManager::class.java)
+            ?.hideSoftInputFromWindow(binding.etSearchUsers.windowToken, 0)
+
+        binding.etSearchUsers.setText("")
+        binding.etSearchUsers.clearFocus()
+        binding.etSearchUsers.visibility = View.GONE
+        binding.btnCloseUserSearch.visibility = View.GONE
+        binding.btnOpenUserSearch.visibility = View.VISIBLE
+        binding.tvHomeTitle.visibility = View.VISIBLE
+    }
+
     private fun filterUsers(query: String) {
 
         val searchText = query.trim().lowercase(Locale.getDefault())
@@ -260,6 +346,47 @@ class HomeActivity : AppCompatActivity() {
 
         userAdapter.submitList(filteredUsers)
         updateHomeEmptyState(userAdapter.itemCount, query)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateUserProfileHeader()
+    }
+
+    private fun updateUserProfileHeader() {
+        val currentUser = FirebaseAuth.getInstance().currentUser ?: return
+        UserRepository().getUserProfile(
+            uid = currentUser.uid,
+            onSuccess = { profile ->
+                runOnUiThread {
+                    val displayName = profile?.name?.takeIf { it.isNotBlank() }
+                        ?: currentUser.displayName?.takeIf { it.isNotBlank() }
+                        ?: currentUser.email?.substringBefore("@")
+                        ?: "User"
+
+                    binding.tvWelcome.text = "Welcome, $displayName!"
+
+                    val photoUrl = profile?.photoUrl?.takeIf { it.isNotBlank() }
+                        ?: currentUser.photoUrl?.toString().orEmpty()
+
+                    if (photoUrl.isNotBlank()) {
+                        binding.ivHomeAvatar.visibility = View.VISIBLE
+                        binding.tvHomeInitial.visibility = View.GONE
+                        Glide.with(this)
+                            .load(photoUrl)
+                            .circleCrop()
+                            .into(binding.ivHomeAvatar)
+                    } else {
+                        binding.ivHomeAvatar.visibility = View.GONE
+                        binding.tvHomeInitial.visibility = View.VISIBLE
+                        binding.tvHomeInitial.text = displayName.firstOrNull()
+                            ?.uppercaseChar()
+                            ?.toString() ?: "C"
+                    }
+                }
+            },
+            onError = { _ -> }
+        )
     }
 
     private fun updateHomeEmptyState(displayCount: Int, query: String) {

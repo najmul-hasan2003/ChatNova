@@ -7,11 +7,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.model.PresenceStatus
 import com.example.chatnova.data.repository.PresenceRepository
-import com.example.chatnova.data.repository.UserPrivacySettings
-import com.example.chatnova.data.repository.UserSettingsRepository
 import com.example.chatnova.databinding.ItemUserBinding
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FirebaseFirestore
@@ -31,7 +30,6 @@ class UserAdapter(
     private var recentChatsOnly = true
 
     private val presenceRepository = PresenceRepository()
-    private val userSettingsRepository = UserSettingsRepository()
     private val firestore = FirebaseFirestore.getInstance()
 
     private val statusMap = mutableMapOf<String, PresenceStatus>()
@@ -40,9 +38,6 @@ class UserAdapter(
     private val latestMessageMap = mutableMapOf<String, String>()
     private val latestMessageTimeMap = mutableMapOf<String, Long>()
 
-    private val privacySettingsMap =
-        mutableMapOf<String, UserPrivacySettings>()
-
     private val presenceListeners =
         mutableMapOf<String, ValueEventListener>()
 
@@ -50,9 +45,6 @@ class UserAdapter(
         mutableMapOf<String, ListenerRegistration>()
 
     private val unreadMessageListeners =
-        mutableMapOf<String, ListenerRegistration>()
-
-    private val privacySettingsListeners =
         mutableMapOf<String, ListenerRegistration>()
 
     inner class UserViewHolder(
@@ -95,11 +87,22 @@ class UserAdapter(
             ).format(Date(lastMessageTime))
         }
 
-        binding.tvUserInitial.text =
-            user.name.trim()
-                .firstOrNull()
-                ?.uppercaseChar()
-                ?.toString() ?: "?"
+        if (user.photoUrl.isNotBlank()) {
+            binding.ivUserAvatar.visibility = View.VISIBLE
+            binding.tvUserInitial.visibility = View.GONE
+            Glide.with(binding.root.context)
+                .load(user.photoUrl)
+                .circleCrop()
+                .into(binding.ivUserAvatar)
+        } else {
+            binding.ivUserAvatar.visibility = View.GONE
+            binding.tvUserInitial.visibility = View.VISIBLE
+            binding.tvUserInitial.text =
+                user.name.trim()
+                    .firstOrNull()
+                    ?.uppercaseChar()
+                    ?.toString() ?: "?"
+        }
 
         binding.root.setOnClickListener {
             onUserClick(user)
@@ -112,14 +115,13 @@ class UserAdapter(
             binding.tvUserStatus.text = "Checking status..."
             setDotColor(binding.tvUserStatusDot, Color.GRAY)
         } else {
-            showStatus(binding, user.uid, status)
+            showStatus(binding, status)
         }
 
         // Unread message count
         showUnreadCount(binding, user.uid)
 
         startStatusListener(user.uid)
-        startPrivacySettingsListener(user.uid)
         startUnreadListener(user.uid)
     }
 
@@ -157,14 +159,10 @@ class UserAdapter(
 
     private fun showStatus(
         binding: ItemUserBinding,
-        uid: String,
         status: PresenceStatus
     ) {
 
-        val privacy =
-            privacySettingsMap[uid] ?: UserPrivacySettings()
-
-        if (status.online && privacy.showOnlineStatus) {
+        if (status.online && status.showOnlineStatus) {
 
             binding.tvUserStatus.text = "Online"
 
@@ -175,7 +173,7 @@ class UserAdapter(
 
         } else if (
             !status.online &&
-            privacy.showLastSeen &&
+            status.showLastSeen &&
             status.lastSeen > 0L
         ) {
 
@@ -196,37 +194,6 @@ class UserAdapter(
                 Color.GRAY
             )
         }
-    }
-
-    private fun startPrivacySettingsListener(uid: String) {
-
-        if (privacySettingsListeners.containsKey(uid)) return
-
-        val listener = userSettingsRepository.listenSettings(
-            uid = uid,
-
-            onChanged = { settings ->
-
-                privacySettingsMap[uid] = settings
-
-                val index = users.indexOfFirst {
-                    it.uid == uid
-                }
-
-                if (index != -1) {
-                    notifyItemChanged(index)
-                }
-            },
-
-            onError = { error ->
-                Log.e(
-                    "UserAdapter",
-                    "Privacy settings error: $error"
-                )
-            }
-        )
-
-        privacySettingsListeners[uid] = listener
     }
 
     private fun setDotColor(view: View, color: Int) {
@@ -401,8 +368,7 @@ class UserAdapter(
         val removedUids = (
                 presenceListeners.keys +
                         chatDocumentListeners.keys +
-                        unreadMessageListeners.keys +
-                        privacySettingsListeners.keys
+                        unreadMessageListeners.keys
                 ).filter {
                 it !in newUids
             }.toSet()
@@ -424,12 +390,8 @@ class UserAdapter(
             unreadMessageListeners[uid]?.remove()
             unreadMessageListeners.remove(uid)
 
-            privacySettingsListeners[uid]?.remove()
-            privacySettingsListeners.remove(uid)
-
             statusMap.remove(uid)
             unreadCountMap.remove(uid)
-            privacySettingsMap.remove(uid)
         }
 
         sourceUsers.clear()
@@ -489,18 +451,11 @@ class UserAdapter(
 
         unreadMessageListeners.clear()
 
-        privacySettingsListeners.values.forEach {
-            it.remove()
-        }
-
-        privacySettingsListeners.clear()
-
         statusMap.clear()
         unreadCountMap.clear()
         hasChatMap.clear()
         latestMessageMap.clear()
         latestMessageTimeMap.clear()
-        privacySettingsMap.clear()
         sourceUsers.clear()
         users.clear()
     }

@@ -200,27 +200,42 @@ class ChatRepository {
             "callId" to callId
         )
 
-        chatRef.set(
-            mapOf(
-                "participants" to participants.sorted(),
-                "createdAt" to System.currentTimeMillis()
-            ),
-            com.google.firebase.firestore.SetOptions.merge()
-        ).addOnSuccessListener {
+        fun saveCallLogMessage() {
             messageRef.get().addOnSuccessListener { existing ->
                 if (existing.exists()) {
                     callback(true, null)
                 } else {
                     messageRef.set(callMessage)
                         .addOnSuccessListener { callback(true, null) }
-                        .addOnFailureListener { callback(false, it.localizedMessage ?: "Could not save call log.") }
+                        .addOnFailureListener {
+                            callback(false, it.localizedMessage ?: "Could not save call log.")
+                        }
                 }
             }.addOnFailureListener {
                 callback(false, it.localizedMessage ?: "Could not check call log.")
             }
-        }.addOnFailureListener {
-            callback(false, it.localizedMessage ?: "Could not save call log.")
         }
+
+        chatRef.get()
+            .addOnSuccessListener { chat ->
+                if (chat.exists()) {
+                    saveCallLogMessage()
+                } else {
+                    chatRef.set(
+                        mapOf(
+                            "participants" to participants.sorted(),
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                    ).addOnSuccessListener {
+                        saveCallLogMessage()
+                    }.addOnFailureListener {
+                        callback(false, it.localizedMessage ?: "Could not create chat.")
+                    }
+                }
+            }
+            .addOnFailureListener {
+                callback(false, it.localizedMessage ?: "Could not access chat.")
+            }
     }
 
     // Edit own message

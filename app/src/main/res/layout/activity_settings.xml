@@ -105,6 +105,93 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:text="On-device features"
+                android:textColor="@color/primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="These preferences stay on this device."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchAppLock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Lock ChatNova with device screen lock"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/tvFontScaleValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Message text size: 100%"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <SeekBar
+                android:id="@+id/seekMessageTextSize"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="60"
+                android:progress="20"
+                android:contentDescription="Message text size" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Chat wallpaper"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/radioChatWallpaper"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/radioWallpaperDefault"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Default"
+                    android:textColor="@color/text_primary" />
+
+                <RadioButton
+                    android:id="@+id/radioWallpaperLavender"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lavender"
+                    android:textColor="@color/text_primary" />
+
+                <RadioButton
+                    android:id="@+id/radioWallpaperOcean"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ocean"
+                    android:textColor="@color/text_primary" />
+            </RadioGroup>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_surface_card"
+            android:orientation="vertical"
+            android:padding="17dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="Privacy Controls"
                 android:textColor="@color/primary"
                 android:textSize="18sp"
@@ -174,13 +261,32 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchMuteChatNotifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Mute message notifications"
+                android:textColor="@color/text_primary" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchHideNotificationPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Hide message preview"
+                android:textColor="@color/text_primary" />
+
         </LinearLayout>
 
         <Button
             android:id="@+id/btnSaveSettings"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="22dp"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
             android:backgroundTint="@color/primary"
             android:text="Save Settings"
             android:textAllCaps="false"
@@ -214,9 +320,12 @@
 
             <Button
                 android:id="@+id/btnLogout"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginTop="12dp"
+                android:paddingStart="28dp"
+                android:paddingEnd="28dp"
                 android:backgroundTint="@color/error"
                 android:text="Sign out"
                 android:textAllCaps="false"

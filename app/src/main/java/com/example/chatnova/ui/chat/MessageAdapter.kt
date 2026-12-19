@@ -20,7 +20,8 @@ class MessageAdapter(
     private val currentUid: String,
     private val onMessageLongClick: (ChatMessage) -> Unit,
     private val onReactionClick: (ChatMessage) -> Unit,
-    private val onReceivedSwipeReply: (ChatMessage) -> Unit
+    private val onReceivedSwipeReply: (ChatMessage) -> Unit,
+    private val messageTextScale: Float = 1f
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val allMessages = mutableListOf<ChatMessage>()
@@ -87,6 +88,7 @@ class MessageAdapter(
                 val binding = holder.binding
 
                 binding.tvMessageText.text = displayMessageText(message)
+                binding.tvMessageText.textSize = 15f * messageTextScale
                 binding.tvMessageTime.text = time
 
                 binding.tvMessageEdited.visibility =
@@ -142,6 +144,7 @@ class MessageAdapter(
                 val binding = holder.binding
 
                 binding.tvMessageText.text = displayMessageText(message)
+                binding.tvMessageText.textSize = 15f * messageTextScale
                 binding.tvMessageTime.text = time
 
                 binding.tvReplyTo.visibility =

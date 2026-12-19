@@ -154,6 +154,7 @@ class CreateGroupActivity : AppCompatActivity() {
             "name" to name,
             "createdBy" to uid,
             "members" to members,
+            "admins" to listOf(uid),
             "memberNames" to memberNames,
             "createdAt" to now,
             "updatedAt" to now,

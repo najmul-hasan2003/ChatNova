@@ -163,13 +163,19 @@ class LoginActivity : AppCompatActivity() {
 
     private fun openHome() {
 
-        val intent = Intent(this, HomeActivity::class.java)
+        val homeIntent = Intent(this, HomeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TASK
 
-        intent.flags =
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+            // Firebase's system-rendered background notification opens the
+            // launcher and forwards its data payload in the launch intent.
+            // Preserve it so HomeActivity can route the call to CallActivity.
+            intent.extras?.let { launchExtras ->
+                putExtras(launchExtras)
+            }
+        }
 
-        startActivity(intent)
+        startActivity(homeIntent)
         finish()
     }
 }

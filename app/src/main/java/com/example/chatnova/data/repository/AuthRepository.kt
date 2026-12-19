@@ -3,6 +3,9 @@ package com.example.chatnova.data.repository
 import com.example.chatnova.data.model.ChatUser
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.FirebaseApp
+import com.example.chatnova.data.presence.PresenceManager
+import com.example.chatnova.notification.FcmTokenManager
 
 class AuthRepository {
 
@@ -34,7 +37,19 @@ class AuthRepository {
         password: String,
         callback: (Boolean, String?) -> Unit
     ) {
-        auth.createUserWithEmailAndPassword(email, password)
+        val cleanName = name.trim()
+        val cleanEmail = email.trim()
+
+        if (cleanName.isEmpty() || cleanName.length > 80) {
+            callback(false, "Name must contain 1 to 80 characters.")
+            return
+        }
+        if (cleanEmail.isBlank() || cleanEmail.length > 254) {
+            callback(false, "Enter a valid email address.")
+            return
+        }
+
+        auth.createUserWithEmailAndPassword(cleanEmail, password)
             .addOnCompleteListener { task ->
 
                 if (!task.isSuccessful) {
@@ -58,7 +73,7 @@ class AuthRepository {
 
                 val profileUpdates =
                     UserProfileChangeRequest.Builder()
-                        .setDisplayName(name)
+                        .setDisplayName(cleanName)
                         .build()
 
                 // Save the Firebase Auth display name first.
@@ -69,8 +84,8 @@ class AuthRepository {
                         // updating the Auth display name fails.
                         val chatUser = ChatUser(
                             uid = firebaseUser.uid,
-                            name = name,
-                            email = email,
+                            name = cleanName,
+                            email = firebaseUser.email ?: cleanEmail,
                             createdAt = System.currentTimeMillis()
                         )
 
@@ -118,6 +133,12 @@ class AuthRepository {
     fun getCurrentUser() = auth.currentUser
 
     fun logout() {
-        auth.signOut()
+        FcmTokenManager.removeCurrentToken(
+            FirebaseApp.getInstance().applicationContext
+        ) {
+            PresenceManager.stop {
+                auth.signOut()
+            }
+        }
     }
 }

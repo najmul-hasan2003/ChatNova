@@ -11,9 +11,11 @@ object NotificationChannelManager {
 
     const val CHANNEL_ID = "chatnova_messages_v3"
     const val CALL_CHANNEL_ID = "chatnova_calls_v1"
+    const val PRESENCE_CHANNEL_ID = "chatnova_presence_v1"
 
     private const val CHANNEL_NAME = "ChatNova Messages"
     private const val CALL_CHANNEL_NAME = "ChatNova Calls"
+    private const val PRESENCE_CHANNEL_NAME = "ChatNova Presence"
 
     fun create(context: Context) {
 
@@ -69,7 +71,19 @@ object NotificationChannelManager {
                 android.app.Notification.VISIBILITY_PUBLIC
         }
 
+        val presenceChannel = NotificationChannel(
+            PRESENCE_CHANNEL_ID,
+            PRESENCE_CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Keeps your ChatNova availability active while signed in"
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+        }
+
         manager.createNotificationChannel(messageChannel)
         manager.createNotificationChannel(callChannel)
+        manager.createNotificationChannel(presenceChannel)
     }
 }

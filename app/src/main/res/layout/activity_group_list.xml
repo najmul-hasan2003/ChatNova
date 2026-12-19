@@ -45,15 +45,21 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCreateGroup"
-            android:contentDescription="Create group"
             android:layout_width="48dp"
-            android:layout_height="45dp"
-            android:minWidth="0dp"
-            android:text="+"
-            android:textColor="@color/white"
-            android:textSize="23sp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:contentDescription="Create group"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp"
+            app:icon="@drawable/ic_group_add"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="23dp"
+            app:iconTint="@color/white"
             app:backgroundTint="@color/primary"
-            app:cornerRadius="14dp" />
+            app:cornerRadius="16dp" />
 
     </LinearLayout>
 

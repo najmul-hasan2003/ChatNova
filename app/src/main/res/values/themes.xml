@@ -13,10 +13,10 @@
         <item name="android:windowBackground">@color/background</item>
 
         <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
+        <!-- API 24-26 do not support dark navigation-bar icons. Use a dark bar there. -->
+        <item name="android:navigationBarColor">@color/legacy_navigation_bar</item>
 
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
 
     </style>
 
@@ -43,6 +43,10 @@
         <item name="backgroundTint">@color/brand_blue</item>
         <item name="android:textColor">#FFFFFF</item>
         <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.App.CornerSize50Percent" parent="">
+        <item name="cornerSize">50%</item>
     </style>
 
 </resources>

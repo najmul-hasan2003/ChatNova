@@ -15,7 +15,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.chatnova.LocalFeaturePreferences
 import com.example.chatnova.data.model.ChatMessage
+import com.bumptech.glide.Glide
+import com.example.chatnova.data.network.InternetConnectivityMonitor
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.model.PresenceStatus
 import com.example.chatnova.data.repository.ChatRepository
@@ -26,6 +29,7 @@ import com.example.chatnova.data.repository.UserRepository
 import com.example.chatnova.data.repository.UserSettingsRepository
 import com.example.chatnova.databinding.ActivityChatBinding
 import com.example.chatnova.viewmodel.ChatViewModel
+import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.ListenerRegistration
@@ -49,7 +53,6 @@ class ChatActivity : AppCompatActivity() {
     private var typingListener: ValueEventListener? = null
 
     private var mySettingsListener: ListenerRegistration? = null
-    private var otherSettingsListener: ListenerRegistration? = null
 
     private var currentUid = ""
     private var otherUid = ""
@@ -62,13 +65,11 @@ class ChatActivity : AppCompatActivity() {
     private var myReadReceiptsEnabled = true
     private var myTypingEnabled = true
 
-    private var otherTypingEnabled = true
-    private var otherShowOnlineStatus = true
-    private var otherShowLastSeen = true
 
     private var chatSessionStarted = false
 
     private var latestPresenceStatus: PresenceStatus? = null
+    private lateinit var internetMonitor: InternetConnectivityMonitor
 
     private val typingHandler = Handler(Looper.getMainLooper())
     private var typingRunnable: Runnable? = null
@@ -100,6 +101,13 @@ class ChatActivity : AppCompatActivity() {
 
         binding = ActivityChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyLocalChatAppearance()
+        internetMonitor = InternetConnectivityMonitor(this) { connected ->
+            binding.tvInternetBanner.visibility =
+                if (connected) View.GONE else View.VISIBLE
+            binding.tvInternetBanner.text =
+                if (connected) "" else "No internet connection"
+        }
 
         val currentUser = FirebaseAuth.getInstance().currentUser
 
@@ -127,6 +135,12 @@ class ChatActivity : AppCompatActivity() {
 
         binding.tvChatName.text = otherName
         binding.tvChatEmail.text = otherEmail
+        binding.tvChatInitial.text = otherName.trim()
+            .firstOrNull()
+            ?.uppercaseChar()
+            ?.toString() ?: "U"
+
+        loadOtherUserProfileAvatar(otherUid)
 
         binding.tvChatStatus.text = "Checking status..."
         binding.tvChatStatusDot.backgroundTintList =
@@ -145,6 +159,7 @@ class ChatActivity : AppCompatActivity() {
         adapter = MessageAdapter(
             chatId = chatId,
             currentUid = currentUid,
+            messageTextScale = LocalFeaturePreferences.messageTextScale(this),
             onMessageLongClick = { message ->
                 showMessageOptions(message)
             },
@@ -185,6 +200,11 @@ class ChatActivity : AppCompatActivity() {
         binding.btnCancelReply.setOnClickListener {
             clearReply()
         }
+
+        binding.btnUnpinMessage.setOnClickListener {
+            LocalFeaturePreferences.unpinMessage(this, chatId)
+            updatePinnedMessageBanner(emptyList())
+        }
     }
 
     private fun observeMessages() {
@@ -192,6 +212,7 @@ class ChatActivity : AppCompatActivity() {
         viewModel.messages.observe(this) { messages ->
 
             adapter.submitList(messages)
+            updatePinnedMessageBanner(messages)
 
             binding.tvEmptyMessages.text =
                 if (messages.isEmpty()) "Start your conversation" else "No matching messages"
@@ -296,16 +317,81 @@ class ChatActivity : AppCompatActivity() {
                         error ?: "Message sending failed.",
                         Toast.LENGTH_LONG
                     ).show()
+                    Snackbar.make(
+                        binding.root,
+                        "Message not sent. Your text is still here.",
+                        Snackbar.LENGTH_LONG
+                    ).setAction("Retry") {
+                        sendMessage()
+                    }.show()
                 }
             }
         }
+    }
+
+    private fun applyLocalChatAppearance() {
+        val nightMode = (resources.configuration.uiMode
+            and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+        when (LocalFeaturePreferences.chatWallpaper(this)) {
+            "lavender" -> binding.root.setBackgroundColor(
+                Color.parseColor(if (nightMode) "#211832" else "#DED0FF")
+            )
+            "ocean" -> binding.root.setBackgroundColor(
+                Color.parseColor(if (nightMode) "#102B43" else "#C9E4FF")
+            )
+            else -> binding.root.setBackgroundResource(
+                com.example.chatnova.R.drawable.bg_chat_canvas
+            )
+        }
+    }
+
+    private fun updatePinnedMessageBanner(messages: List<ChatMessage>) {
+        val pinnedId = LocalFeaturePreferences.pinnedMessageId(this, chatId)
+        if (pinnedId.isBlank()) {
+            binding.layoutPinnedMessage.visibility = View.GONE
+            return
+        }
+
+        val preview = LocalFeaturePreferences.pinnedMessageText(this, chatId)
+        binding.layoutPinnedMessage.visibility = View.VISIBLE
+        binding.tvPinnedMessage.text = "Pinned on this device · $preview"
+        binding.tvPinnedMessage.setOnClickListener {
+            adapter.filterMessages("")
+            val position = messages.indexOfFirst { it.id == pinnedId }
+            if (position >= 0) binding.rvMessages.scrollToPosition(position)
+        }
+    }
+
+    private fun toggleLocalPin(message: ChatMessage) {
+        val currentlyPinned =
+            LocalFeaturePreferences.pinnedMessageId(this, chatId) == message.id
+        if (currentlyPinned) {
+            LocalFeaturePreferences.unpinMessage(this, chatId)
+            Toast.makeText(this, "Message unpinned on this device.", Toast.LENGTH_SHORT).show()
+        } else {
+            LocalFeaturePreferences.pinMessage(this, chatId, message.id, message.text)
+            Toast.makeText(this, "Message pinned on this device.", Toast.LENGTH_SHORT).show()
+        }
+        updatePinnedMessageBanner(viewModel.messages.value.orEmpty())
     }
 
     // Own messages keep the existing actions. Holding a received message opens
     // quick reactions plus Copy/Delete.
     private fun showMessageOptions(message: ChatMessage) {
         if (message.senderId == currentUid) {
-            val options = arrayOf("Reply", "Forward", "React", "Edit Message", "Delete Message")
+            val pinAction = if (
+                LocalFeaturePreferences.pinnedMessageId(this, chatId) == message.id
+            ) "Unpin from this device" else "Pin on this device"
+            val options = arrayOf(
+                "Reply",
+                "Forward",
+                "React",
+                "Edit Message",
+                "Delete Message",
+                pinAction
+            )
             AlertDialog.Builder(this)
                 .setTitle("Message Options")
                 .setItems(options) { _, which ->
@@ -315,6 +401,8 @@ class ChatActivity : AppCompatActivity() {
                         "React" -> showReactionPicker(message)
                         "Edit Message" -> showEditMessageDialog(message)
                         "Delete Message" -> showDeleteMessageDialog(message)
+                        "Pin on this device",
+                        "Unpin from this device" -> toggleLocalPin(message)
                     }
                 }
                 .show()
@@ -381,8 +469,18 @@ class ChatActivity : AppCompatActivity() {
                 showDeleteMessageDialog(message)
             }
         }
+        val pin = android.widget.Button(this).apply {
+            text = if (
+                LocalFeaturePreferences.pinnedMessageId(this@ChatActivity, chatId) == message.id
+            ) "Unpin" else "Pin"
+            setOnClickListener {
+                dialog.dismiss()
+                toggleLocalPin(message)
+            }
+        }
         actions.addView(copy, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(forward, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(pin, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(delete, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(actions)
         dialog.show()
@@ -631,8 +729,8 @@ class ChatActivity : AppCompatActivity() {
     private fun showDeleteMessageDialog(message: ChatMessage) {
 
         AlertDialog.Builder(this)
-            .setTitle("Delete Message")
-            .setMessage("Are you sure you want to delete this message?")
+            .setTitle("Delete message for everyone?")
+            .setMessage("This message will be removed for every participant.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
 
@@ -686,7 +784,7 @@ class ChatActivity : AppCompatActivity() {
 
         latestPresenceStatus = status
 
-        if (status.online && otherShowOnlineStatus) {
+        if (status.online && status.showOnlineStatus) {
 
             binding.tvChatStatus.text = "Online"
 
@@ -697,7 +795,7 @@ class ChatActivity : AppCompatActivity() {
 
         } else if (
             !status.online &&
-            otherShowLastSeen &&
+            status.showLastSeen &&
             status.lastSeen > 0L
         ) {
 
@@ -736,11 +834,7 @@ class ChatActivity : AppCompatActivity() {
     // Typing
     private fun startTypingListener() {
 
-        if (
-            typingListener != null ||
-            otherUid.isBlank() ||
-            !otherTypingEnabled
-        ) return
+        if (typingListener != null || otherUid.isBlank()) return
 
         typingListener = typingRepository.listenTypingStatus(
             chatId = chatId,
@@ -753,14 +847,14 @@ class ChatActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
 
                         binding.tvTypingIndicator.visibility =
-                            if (isTyping && otherTypingEnabled) {
+                            if (isTyping) {
                                 View.VISIBLE
                             } else {
                                 View.GONE
                             }
 
                         binding.tvTypingIndicator.text =
-                            if (isTyping && otherTypingEnabled) {
+                            if (isTyping) {
                                 "$otherName is typing..."
                             } else {
                                 ""
@@ -817,14 +911,11 @@ class ChatActivity : AppCompatActivity() {
                 typingActive = true
             }
 
-            typingRunnable = Runnable {
+            val typingTask = Runnable {
                 stopMyTypingStatus()
             }
-
-            typingHandler.postDelayed(
-                typingRunnable!!,
-                1500L
-            )
+            typingRunnable = typingTask
+            typingHandler.postDelayed(typingTask, 1500L)
 
         } else {
             stopMyTypingStatus()
@@ -853,7 +944,6 @@ class ChatActivity : AppCompatActivity() {
     private fun startPrivacySettingsListeners() {
 
         mySettingsListener?.remove()
-        otherSettingsListener?.remove()
 
         mySettingsListener = userSettingsRepository.listenSettings(
             uid = currentUid,
@@ -915,53 +1005,21 @@ class ChatActivity : AppCompatActivity() {
             }
         )
 
-        otherSettingsListener = userSettingsRepository.listenSettings(
-            uid = otherUid,
-
-            onChanged = { settings ->
-
-                runOnUiThread {
-
-                    if (isFinishing || isDestroyed) {
-                        return@runOnUiThread
-                    }
-
-                    otherTypingEnabled = settings.typingIndicator
-                    otherShowOnlineStatus = settings.showOnlineStatus
-                    otherShowLastSeen = settings.showLastSeen
-
-                    latestPresenceStatus?.let {
-                        updatePresenceUI(it)
-                    }
-
-                    if (otherTypingEnabled) {
-                        startTypingListener()
-                    } else {
-                        stopTypingListener()
-                    }
-                }
-            },
-
-            onError = { error ->
-
-                android.util.Log.e(
-                    "ChatActivity",
-                    "Other settings error: $error"
-                )
-            }
-        )
     }
 
     override fun onStart() {
         super.onStart()
+        if (::internetMonitor.isInitialized) internetMonitor.start()
 
         if (otherUid.isNotBlank()) {
             startPresenceListener()
             startPrivacySettingsListeners()
+            startTypingListener()
         }
     }
 
     override fun onStop() {
+        if (::internetMonitor.isInitialized) internetMonitor.stop()
 
         stopMyTypingStatus()
         stopPresenceListener()
@@ -970,8 +1028,6 @@ class ChatActivity : AppCompatActivity() {
         mySettingsListener?.remove()
         mySettingsListener = null
 
-        otherSettingsListener?.remove()
-        otherSettingsListener = null
 
         chatSessionStarted = false
 
@@ -980,6 +1036,24 @@ class ChatActivity : AppCompatActivity() {
         }
 
         super.onStop()
+    }
+
+    private fun loadOtherUserProfileAvatar(uid: String) {
+        UserRepository().getUserProfile(
+            uid = uid,
+            onSuccess = { profile ->
+                val photoUrl = profile?.photoUrl?.takeIf { it.isNotBlank() } ?: return@getUserProfile
+                runOnUiThread {
+                    binding.ivChatAvatar.visibility = View.VISIBLE
+                    binding.tvChatInitial.visibility = View.GONE
+                    Glide.with(this)
+                        .load(photoUrl)
+                        .circleCrop()
+                        .into(binding.ivChatAvatar)
+                }
+            },
+            onError = { _ -> }
+        )
     }
 
     override fun onDestroy() {

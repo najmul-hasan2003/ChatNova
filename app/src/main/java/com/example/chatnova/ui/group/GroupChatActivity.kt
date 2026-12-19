@@ -31,6 +31,8 @@ class GroupChatActivity : AppCompatActivity() {
     private lateinit var currentUid: String
     private var currentName = "User"
     private var isAdmin = false
+    private var isOwner = false
+    private var groupAdmins = emptyList<String>()
     private var groupMembers = emptyList<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,7 +93,11 @@ class GroupChatActivity : AppCompatActivity() {
                 }
 
                 groupMembers = snapshot.get("members") as? List<String> ?: emptyList()
-                isAdmin = snapshot.getString("createdBy") == currentUid
+                val createdBy = snapshot.getString("createdBy").orEmpty()
+                groupAdmins = snapshot.get("admins") as? List<String>
+                    ?: listOf(createdBy).filter { it.isNotBlank() }
+                isOwner = createdBy == currentUid
+                isAdmin = isOwner || currentUid in groupAdmins
 
                 if (currentUid !in groupMembers) {
                     Toast.makeText(
@@ -164,7 +170,7 @@ class GroupChatActivity : AppCompatActivity() {
 
         val message = hashMapOf(
             "senderId" to currentUid,
-            "senderName" to currentName,
+            "senderName" to currentName.trim().take(80),
             "text" to text,
             "timestamp" to now,
             "edited" to false,
@@ -259,8 +265,8 @@ class GroupChatActivity : AppCompatActivity() {
 
     private fun confirmDelete(message: GroupMessage) {
         AlertDialog.Builder(this)
-            .setTitle("Delete message?")
-            .setMessage("This message will be permanently deleted.")
+            .setTitle("Delete message for everyone?")
+            .setMessage("This message will be removed for every group member.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
                 firestore.collection("groups")
@@ -280,38 +286,216 @@ class GroupChatActivity : AppCompatActivity() {
     }
 
     private fun showMembers() {
-        val namesMap = firestore.collection("groups")
+        firestore.collection("groups")
             .document(groupId)
             .get()
+            .addOnSuccessListener { document ->
+                val memberNames =
+                    document.get("memberNames") as? Map<String, String> ?: emptyMap()
+                val createdBy = document.getString("createdBy").orEmpty()
+                val latestAdmins = document.get("admins") as? List<String>
+                    ?: listOf(createdBy).filter { it.isNotBlank() }
 
-        namesMap.addOnSuccessListener { document ->
-            val memberNames =
-                document.get("memberNames") as? Map<String, String> ?: emptyMap()
-
-            val names = groupMembers.map { uid ->
-                val label = memberNames[uid] ?: uid
-                if (uid == document.getString("createdBy")) {
-                    "$label (Admin)"
-                } else {
-                    label
-                }
-            }.toMutableList()
-
-            if (isAdmin) names.add("＋ Add members")
-
-            AlertDialog.Builder(this)
-                .setTitle("Group Members")
-                .setItems(names.toTypedArray()) { _, which ->
-                    if (isAdmin && which == names.lastIndex) {
-                        showAddMembers()
+                val names = groupMembers.map { uid ->
+                    val displayName = memberNames[uid] ?: uid
+                    when {
+                        uid == createdBy -> "$displayName · Owner"
+                        uid in latestAdmins -> "$displayName · Admin"
+                        else -> displayName
                     }
+                }.toTypedArray()
+
+                val dialog = AlertDialog.Builder(this)
+                    .setTitle("Group members")
+                    .setItems(names) { _, index ->
+                        val targetUid = groupMembers.getOrNull(index) ?: return@setItems
+                        if (isAdmin && targetUid != currentUid && targetUid != createdBy) {
+                            showMemberActions(
+                                targetUid,
+                                memberNames[targetUid] ?: targetUid,
+                                targetUid in latestAdmins
+                            )
+                        }
+                    }
+
+                if (isAdmin) {
+                    dialog.setPositiveButton("Add members") { _, _ -> showAddMembers() }
+                    dialog.setNeutralButton("Rename group") { _, _ -> showRenameGroupDialog() }
+                } else {
+                    dialog.setPositiveButton("Close", null)
                 }
-                .setPositiveButton("Close", null)
-                .show()
+                dialog.show()
+            }
+            .addOnFailureListener {
+                Toast.makeText(
+                    this,
+                    it.localizedMessage ?: "Unable to load members.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+    }
+
+    private fun showMemberActions(memberUid: String, memberName: String, isMemberAdmin: Boolean) {
+        if (isMemberAdmin && !isOwner) {
+            Toast.makeText(
+                this,
+                "Only the group owner can manage admin roles.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val actions = mutableListOf<String>()
+        if (isOwner) {
+            actions += if (isMemberAdmin) "Remove admin role" else "Make admin"
+        }
+        actions += "Remove member"
+
+        AlertDialog.Builder(this)
+            .setTitle(memberName)
+            .setItems(actions.toTypedArray()) { _, index ->
+                when (actions[index]) {
+                    "Make admin" -> updateAdminRole(memberUid, makeAdmin = true)
+                    "Remove admin role" -> updateAdminRole(memberUid, makeAdmin = false)
+                    "Remove member" -> confirmRemoveMember(memberUid, memberName)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showRenameGroupDialog() {
+        val input = android.widget.EditText(this).apply {
+            setText(binding.tvGroupName.text)
+            hint = "Group name"
+            isSingleLine = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Rename group")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.length !in 3..40) {
+                    Toast.makeText(
+                        this,
+                        "Group name must be 3 to 40 characters.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setPositiveButton
+                }
+                firestore.collection("groups").document(groupId)
+                    .update(
+                        mapOf(
+                            "name" to name,
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                    )
+                    .addOnFailureListener {
+                        Toast.makeText(
+                            this,
+                            it.localizedMessage ?: "Could not rename group.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+            .show()
+    }
+
+    private fun confirmRemoveMember(memberUid: String, memberName: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Remove member?")
+            .setMessage("Remove $memberName from this group?")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Remove") { _, _ -> removeGroupMember(memberUid) }
+            .show()
+    }
+
+    private fun updateAdminRole(memberUid: String, makeAdmin: Boolean) {
+        if (!isOwner || memberUid == currentUid) return
+        val groupRef = firestore.collection("groups").document(groupId)
+
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(groupRef)
+            if (!snapshot.exists() || snapshot.getString("createdBy") != currentUid) {
+                throw IllegalStateException("Only the group owner can manage admin roles.")
+            }
+            val members = snapshot.get("members") as? List<String> ?: emptyList()
+            if (memberUid !in members) {
+                throw IllegalStateException("That user is no longer a group member.")
+            }
+            val admins = (snapshot.get("admins") as? List<String>
+                ?: listOf(currentUid)).toMutableSet()
+            if (makeAdmin) admins.add(memberUid) else admins.remove(memberUid)
+            if (currentUid !in admins) {
+                throw IllegalStateException("The group owner must remain an admin.")
+            }
+            transaction.update(
+                groupRef,
+                mapOf(
+                    "admins" to admins.toList(),
+                    "updatedAt" to System.currentTimeMillis()
+                )
+            )
+        }.addOnSuccessListener {
+            Toast.makeText(
+                this,
+                if (makeAdmin) "Admin role granted." else "Admin role removed.",
+                Toast.LENGTH_SHORT
+            ).show()
         }.addOnFailureListener {
             Toast.makeText(
                 this,
-                it.localizedMessage ?: "Unable to load members.",
+                it.localizedMessage ?: "Could not update admin role.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun removeGroupMember(memberUid: String) {
+        if (!isAdmin || memberUid == currentUid) return
+        val groupRef = firestore.collection("groups").document(groupId)
+
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(groupRef)
+            if (!snapshot.exists()) throw IllegalStateException("Group not found.")
+            if (snapshot.getString("createdBy") == memberUid) {
+                throw IllegalStateException("The group owner cannot be removed.")
+            }
+
+            val members = (snapshot.get("members") as? List<String>
+                ?: emptyList()).toMutableSet()
+            val names = (snapshot.get("memberNames") as? Map<String, String>
+                ?: emptyMap()).toMutableMap()
+            val adminsStored = snapshot.get("admins") as? List<String>
+            val admins = (adminsStored ?: listOf(snapshot.getString("createdBy").orEmpty()))
+                .toMutableSet()
+
+            if (memberUid in admins && !isOwner) {
+                throw IllegalStateException("Only the owner can remove an admin.")
+            }
+            members.remove(memberUid)
+            names.remove(memberUid)
+            if (members.size < 2) {
+                throw IllegalStateException("A group must keep at least two members.")
+            }
+
+            val updates = mutableMapOf<String, Any>(
+                "members" to members.toList(),
+                "memberNames" to names,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            if (adminsStored != null && memberUid in admins) {
+                admins.remove(memberUid)
+                updates["admins"] = admins.toList()
+            }
+            transaction.update(groupRef, updates)
+        }.addOnSuccessListener {
+            Toast.makeText(this, "Member removed.", Toast.LENGTH_SHORT).show()
+        }.addOnFailureListener {
+            Toast.makeText(
+                this,
+                it.localizedMessage ?: "Could not remove member.",
                 Toast.LENGTH_LONG
             ).show()
         }

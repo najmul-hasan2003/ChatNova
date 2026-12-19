@@ -1,13 +1,17 @@
 package com.example.chatnova.ui.settings
 
 import android.app.AlertDialog
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import com.example.chatnova.LocalFeaturePreferences
+import com.example.chatnova.data.presence.PresenceManager
 import com.example.chatnova.databinding.ActivitySettingsBinding
+import com.example.chatnova.notification.FcmTokenManager
 import com.example.chatnova.ui.auth.LoginActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -39,6 +43,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         setupAppearanceSettings()
+        setupLocalFeatures()
 
         binding.btnOpenNotificationSettings.setOnClickListener {
             openNotificationSettings()
@@ -78,6 +83,82 @@ class SettingsActivity : AppCompatActivity() {
                 }
             )
         }
+    }
+
+    private fun setupLocalFeatures() {
+        binding.switchAppLock.isChecked = LocalFeaturePreferences.appLockEnabled(this)
+        binding.switchAppLock.setOnCheckedChangeListener { _, enabled ->
+            if (enabled) {
+                val keyguard = getSystemService(KeyguardManager::class.java)
+                if (keyguard?.isDeviceSecure != true) {
+                    binding.switchAppLock.isChecked = false
+                    Toast.makeText(
+                        this,
+                        "Set a screen lock on your device first.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    return@setOnCheckedChangeListener
+                }
+            }
+            LocalFeaturePreferences.setAppLockEnabled(this, enabled)
+        }
+
+        val initialScale = LocalFeaturePreferences.messageTextScale(this)
+        binding.seekMessageTextSize.progress =
+            ((initialScale - 0.8f) * 100f).toInt().coerceIn(0, 60)
+        updateFontScaleLabel(binding.seekMessageTextSize.progress)
+        binding.seekMessageTextSize.setOnSeekBarChangeListener(
+            object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(
+                    seekBar: android.widget.SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+                    updateFontScaleLabel(progress)
+                    if (fromUser) {
+                        LocalFeaturePreferences.setMessageTextScale(
+                            this@SettingsActivity,
+                            0.8f + progress / 100f
+                        )
+                    }
+                }
+
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            }
+        )
+
+        when (LocalFeaturePreferences.chatWallpaper(this)) {
+            "lavender" -> binding.radioWallpaperLavender.isChecked = true
+            "ocean" -> binding.radioWallpaperOcean.isChecked = true
+            else -> binding.radioWallpaperDefault.isChecked = true
+        }
+        binding.radioChatWallpaper.setOnCheckedChangeListener { _, checkedId ->
+            val wallpaper = when (checkedId) {
+                binding.radioWallpaperLavender.id -> "lavender"
+                binding.radioWallpaperOcean.id -> "ocean"
+                else -> "default"
+            }
+            LocalFeaturePreferences.setChatWallpaper(this, wallpaper)
+        }
+
+        binding.switchMuteChatNotifications.isChecked =
+            LocalFeaturePreferences.muteMessageNotifications(this)
+        binding.switchMuteChatNotifications.setOnCheckedChangeListener { _, muted ->
+            LocalFeaturePreferences.setMuteMessageNotifications(this, muted)
+        }
+
+        binding.switchHideNotificationPreview.isChecked =
+            LocalFeaturePreferences.hideNotificationPreview(this)
+        binding.switchHideNotificationPreview.setOnCheckedChangeListener { _, hidden ->
+            LocalFeaturePreferences.setHideNotificationPreview(this, hidden)
+        }
+    }
+
+    private fun updateFontScaleLabel(progress: Int) {
+        val scalePercent = (80 + progress).coerceIn(80, 140)
+        binding.tvFontScaleValue.text = "Message text size: $scalePercent%"
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
@@ -166,14 +247,18 @@ class SettingsActivity : AppCompatActivity() {
             .setMessage("You can sign in again anytime with your account.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Sign out") { _, _ ->
-                auth.signOut()
-                startActivity(
-                    Intent(this, LoginActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+                FcmTokenManager.removeCurrentToken(this) {
+                    PresenceManager.stop {
+                        auth.signOut()
+                        startActivity(
+                            Intent(this, LoginActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            }
+                        )
+                        finish()
                     }
-                )
-                finish()
+                }
             }
             .show()
     }

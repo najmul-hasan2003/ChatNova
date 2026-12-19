@@ -2,6 +2,7 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
@@ -23,16 +24,30 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="14dp">
 
-        <TextView
-            android:id="@+id/tvUserInitial"
+        <FrameLayout
             android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_home_avatar"
-            android:gravity="center"
-            android:text="U"
-            android:textColor="@color/primary"
-            android:textSize="19sp"
-            android:textStyle="bold" />
+            android:layout_height="48dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivUserAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
+
+            <TextView
+                android:id="@+id/tvUserInitial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_home_avatar"
+                android:gravity="center"
+                tools:text="U"
+                android:textColor="@color/primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -45,7 +60,7 @@
                 android:id="@+id/tvUserName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="User Name"
+                tools:text="User Name"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -57,7 +72,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="user@email.com"
+                tools:text="user@email.com"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:maxLines="1"
@@ -69,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -90,7 +105,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Offline"
+                    tools:text="Offline"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
 
@@ -107,7 +122,7 @@
             android:background="@drawable/bg_unread_badge"
             android:gravity="center"
             android:padding="5dp"
-            android:text="1"
+            tools:text="1"
             android:textColor="@color/white"
             android:textSize="11sp"
             android:textStyle="bold"

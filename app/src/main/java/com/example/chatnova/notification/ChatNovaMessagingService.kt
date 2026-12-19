@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
+import com.example.chatnova.LocalFeaturePreferences
 import androidx.core.content.ContextCompat
 import com.example.chatnova.ui.call.CallActivity
 import com.example.chatnova.ui.home.HomeActivity
@@ -43,14 +44,25 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
             }
 
             else -> {
-                val title = message.notification?.title
-                    ?: data["title"]
-                    ?: data["senderName"]
-                    ?: "ChatNova"
+                if (LocalFeaturePreferences.muteMessageNotifications(this)) return
 
-                val body = message.notification?.body
-                    ?: data["body"]
-                    ?: "You have a new message."
+                val hidePreview =
+                    LocalFeaturePreferences.hideNotificationPreview(this)
+                val title = if (hidePreview) {
+                    "ChatNova"
+                } else {
+                    message.notification?.title
+                        ?: data["title"]
+                        ?: data["senderName"]
+                        ?: "ChatNova"
+                }
+                val body = if (hidePreview) {
+                    "New message"
+                } else {
+                    message.notification?.body
+                        ?: data["body"]
+                        ?: "You have a new message."
+                }
 
                 showMessageNotification(title, body)
             }

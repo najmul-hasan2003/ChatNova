@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="end"
@@ -18,9 +19,9 @@
             android:id="@+id/tvForwardedLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Forwarded"
+            tools:text="Forwarded"
             android:textColor="@color/chat_sent_secondary"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:visibility="gone" />
 
         <TextView
@@ -73,9 +74,9 @@
             android:id="@+id/tvMessageEdited"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Edited"
+            tools:text="Edited"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:visibility="gone" />
 
         <TextView
@@ -84,14 +85,14 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/tvMessageStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:text="✓"
+            tools:text="✓"
             android:textColor="@color/primary"
             android:textSize="12sp" />
 

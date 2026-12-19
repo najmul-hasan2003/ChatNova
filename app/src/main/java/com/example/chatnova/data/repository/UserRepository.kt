@@ -16,6 +16,7 @@ class UserRepository {
             "uid" to user.uid,
             "name" to user.name,
             "email" to user.email,
+            "photoUrl" to user.photoUrl,
             "createdAt" to user.createdAt
         )
 
@@ -57,6 +58,7 @@ class UserRepository {
                 )
             }
     }
+
     fun getUserProfile(
         uid: String,
         onSuccess: (ChatUser?) -> Unit,
@@ -83,8 +85,8 @@ class UserRepository {
     ) {
         val cleanName = name.trim()
 
-        if (cleanName.isEmpty()) {
-            onError("Name cannot be empty.")
+        if (cleanName.isEmpty() || cleanName.length > 80) {
+            onError("Name must contain 1 to 80 characters.")
             return
         }
 
@@ -97,6 +99,25 @@ class UserRepository {
             .addOnFailureListener { exception ->
                 onError(
                     exception.localizedMessage ?: "Name update failed."
+                )
+            }
+    }
+
+    fun updateUserProfileImage(
+        uid: String,
+        photoUrl: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        firestore.collection("users")
+            .document(uid)
+            .update("photoUrl", photoUrl)
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                onError(
+                    exception.localizedMessage ?: "Photo update failed."
                 )
             }
     }

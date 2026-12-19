@@ -2,6 +2,7 @@ package com.example.chatnova.data.repository
 
 import com.example.chatnova.data.model.GroupChat
 import com.example.chatnova.data.model.GroupMessage
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -59,6 +60,7 @@ class GroupRepository {
             "name" to cleanName,
             "createdBy" to currentUid,
             "members" to allMembers.keys.toList(),
+            "admins" to listOf(currentUid),
             "memberNames" to allMembers,
             "createdAt" to currentTime,
             "updatedAt" to currentTime,
@@ -179,7 +181,7 @@ class GroupRepository {
 
                 val messageData = hashMapOf(
                     "senderId" to senderUid,
-                    "senderName" to senderName,
+                    "senderName" to senderName.trim().take(80),
                     "text" to text,
                     "timestamp" to currentTime,
                     "edited" to false,
@@ -322,6 +324,11 @@ class GroupRepository {
                 throw IllegalStateException("Group not found.")
             }
 
+            val ownerUid = snapshot.getString("createdBy").orEmpty()
+            if (memberUid == ownerUid) {
+                throw IllegalStateException("The group owner cannot be removed.")
+            }
+
             val members = (
                     snapshot.get("members") as? List<String>
                     )?.toMutableSet() ?: mutableSetOf()
@@ -329,24 +336,32 @@ class GroupRepository {
             val names = (
                     snapshot.get("memberNames") as? Map<String, String>
                     )?.toMutableMap() ?: mutableMapOf()
+            val storedAdmins = snapshot.get("admins") as? List<String>
+            val admins = (storedAdmins ?: listOf(ownerUid)).toMutableSet()
+            val callerUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+
+            if (memberUid in admins && callerUid != ownerUid) {
+                throw IllegalStateException("Only the owner can remove an admin.")
+            }
 
             members.remove(memberUid)
             names.remove(memberUid)
-
-            if (members.isEmpty()) {
+            if (members.size < 2) {
                 throw IllegalStateException(
-                    "A group must have at least one member."
+                    "A group must keep at least two members."
                 )
             }
 
-            transaction.update(
-                groupRef,
-                mapOf(
-                    "members" to members.toList(),
-                    "memberNames" to names,
-                    "updatedAt" to System.currentTimeMillis()
-                )
+            val updates = mutableMapOf<String, Any>(
+                "members" to members.toList(),
+                "memberNames" to names,
+                "updatedAt" to System.currentTimeMillis()
             )
+            if (storedAdmins != null && memberUid in admins) {
+                admins.remove(memberUid)
+                updates["admins"] = admins.toList()
+            }
+            transaction.update(groupRef, updates)
 
             null
         }.addOnSuccessListener {

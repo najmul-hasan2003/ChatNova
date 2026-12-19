@@ -63,9 +63,9 @@ class CallRepository {
         val callData = hashMapOf(
             "id" to callId,
             "callerUid" to callerUid,
-            "callerName" to callerName,
+            "callerName" to callerName.trim().take(80),
             "receiverUid" to receiverUid,
-            "receiverName" to receiverName,
+            "receiverName" to receiverName.trim().take(80),
             "callType" to callType,
             "status" to CallSession.STATUS_RINGING,
             "offerSdp" to offerSdp,

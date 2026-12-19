@@ -70,6 +70,10 @@ dependencies {
     // WebRTC Audio and Video Calling
     implementation("io.github.webrtc-sdk:android:150.7871.10")
 
+    // Image loading & Networking
+    implementation(libs.glide)
+    implementation(libs.okhttp)
+
     testImplementation(libs.junit)
 
     androidTestImplementation(libs.androidx.espresso.core)

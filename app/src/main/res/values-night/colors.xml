@@ -1,27 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#A9B7FF</color>
-    <color name="primary_dark">#7188F0</color>
-    <color name="accent">#D0A0FF</color>
+    <!-- Dark surfaces keep the reference palette while preserving readable contrast. -->
+    <color name="primary">#A78BFA</color>
+    <color name="primary_dark">#8665F3</color>
+    <color name="accent">#28D2F2</color>
 
-    <color name="brand_blue">#203E78</color>
-    <color name="brand_purple">#8738D2</color>
-    <color name="brand_cyan">#09B9D1</color>
-    <color name="brand_splash">#4D3AA8</color>
+    <color name="brand_blue">#142B62</color>
+    <color name="brand_purple">#8B4AFF</color>
+    <color name="brand_cyan">#17C8ED</color>
+    <color name="brand_splash">#4938C2</color>
 
-    <color name="background">#101321</color>
-    <color name="chat_canvas_start">#10182E</color>
-    <color name="chat_canvas_end">#181426</color>
-    <color name="surface">#1B2032</color>
+    <color name="background">#080E20</color>
+    <color name="legacy_navigation_bar">#080E20</color>
+    <color name="chat_canvas_start">#070D20</color>
+    <color name="chat_canvas_end">#151638</color>
+    <color name="surface">#121C36</color>
 
-    <color name="text_primary">#F2F3FC</color>
-    <color name="text_secondary">#ADB3C8</color>
+    <color name="text_primary">#F4F6FF</color>
+    <color name="text_secondary">#B1BCD8</color>
 
-    <color name="input_background">#252B40</color>
-    <color name="border">#343B53</color>
+    <color name="input_background">#17223E</color>
+    <color name="chat_received_background">#1B294A</color>
+    <color name="border">#29375B</color>
 
-    <color name="success">#5BD5A8</color>
-    <color name="error">#FF8793</color>
+    <color name="success">#55D7AD</color>
+    <color name="error">#FF8297</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

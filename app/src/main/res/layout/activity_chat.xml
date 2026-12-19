@@ -2,6 +2,7 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -33,11 +34,37 @@
             app:backgroundTint="@color/input_background"
             app:cornerRadius="14dp" />
 
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivChatAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.CornerSize50Percent" />
+
+            <TextView
+                android:id="@+id/tvChatInitial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_home_avatar"
+                android:gravity="center"
+                tools:text="U"
+                android:textColor="@color/primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+        </FrameLayout>
+
         <!-- User Information -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -45,7 +72,7 @@
                 android:id="@+id/tvChatName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="User Name"
+                tools:text="User Name"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -69,7 +96,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
-                    android:text="Offline"
+                    tools:text="Offline"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
 
@@ -145,6 +172,56 @@
 
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/tvInternetBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_home_search"
+        android:gravity="center"
+        android:padding="7dp"
+        android:textColor="@color/error"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Device-local pinned message -->
+    <LinearLayout
+        android:id="@+id/layoutPinnedMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_chat_reply_preview"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvPinnedMessage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:paddingVertical="10dp"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUnpinMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:text="Unpin"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            app:backgroundTint="@color/input_background"
+            app:cornerRadius="12dp" />
+
+    </LinearLayout>
+
     <!-- Typing Indicator -->
     <TextView
         android:id="@+id/tvTypingIndicator"
@@ -178,7 +255,7 @@
             android:drawablePadding="12dp"
             android:gravity="center"
             android:padding="24dp"
-            android:text="Start your conversation"
+            tools:text="Start your conversation"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             android:visibility="gone" />
@@ -236,6 +313,7 @@
             android:layout_weight="1"
             android:minHeight="48dp"
             android:maxHeight="112dp"
+            android:autofillHints="none"
             android:background="@android:color/transparent"
             android:hint="Write a message..."
             android:inputType="textCapSentences|textMultiLine"

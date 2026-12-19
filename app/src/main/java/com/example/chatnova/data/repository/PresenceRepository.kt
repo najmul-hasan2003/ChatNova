@@ -25,19 +25,16 @@ class PresenceRepository {
         val listener = object : ValueEventListener {
 
             override fun onDataChange(snapshot: DataSnapshot) {
-
-                val online =
-                    snapshot.child("online")
-                        .getValue(Boolean::class.java) ?: false
-
-                val lastSeen =
-                    snapshot.child("lastSeen")
-                        .getValue(Long::class.java) ?: 0L
-
                 onStatusChanged(
                     PresenceStatus(
-                        online = online,
-                        lastSeen = lastSeen
+                        online = snapshot.child("online")
+                            .getValue(Boolean::class.java) ?: false,
+                        lastSeen = snapshot.child("lastSeen")
+                            .getValue(Long::class.java) ?: 0L,
+                        showOnlineStatus = snapshot.child("showOnlineStatus")
+                            .getValue(Boolean::class.java) ?: false,
+                        showLastSeen = snapshot.child("showLastSeen")
+                            .getValue(Boolean::class.java) ?: false
                     )
                 )
             }
@@ -48,7 +45,6 @@ class PresenceRepository {
         }
 
         statusRef.addValueEventListener(listener)
-
         return listener
     }
 
