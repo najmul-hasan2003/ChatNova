@@ -25,8 +25,8 @@
     <application
         android:name=".ChatNovaApp"
         android:allowBackup="true"
-        android:icon="@drawable/ic_chatnova_launcher"
-        android:roundIcon="@drawable/ic_chatnova_launcher"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="ChatNova"
         android:supportsRtl="true"
         android:theme="@style/Theme.ChatNova">
@@ -90,6 +90,14 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.notifications.NotificationActivity"
+            android:exported="false" />
+
+    <activity
+            android:name=".ui.contacts.ContactRequestsActivity"
+            android:exported="false" />
+
+    <activity
             android:name=".ui.profile.ProfileActivity"
             android:exported="false" />
 
@@ -107,7 +115,7 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.auth.LoginActivity"
+            android:name=".ui.auth.SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.ChatNova.Splash">
 
@@ -117,6 +125,10 @@
             </intent-filter>
 
         </activity>
+
+        <activity
+            android:name=".ui.auth.LoginActivity"
+            android:exported="false" />
 
     </application>
 

@@ -29,6 +29,8 @@ class CallForegroundService : Service() {
         private const val EXTRA_VIDEO = "video"
         private const val EXTRA_OTHER_NAME = "otherName"
         private const val EXTRA_CALL_ID = "callId"
+        private const val EXTRA_OTHER_UID = "otherUid"
+        private const val EXTRA_IS_CALLER = "isCaller"
         private const val ACTION_END_CALL = "com.example.chatnova.action.END_CALL"
         private const val ACTION_SCREEN_SHARE_MODE = "com.example.chatnova.action.SCREEN_SHARE_MODE"
         private const val EXTRA_SCREEN_SHARE = "screenShare"
@@ -46,15 +48,29 @@ class CallForegroundService : Service() {
             retainedCallClient = null
         }
 
+        fun reattachRetainedClient(
+            listener: WebRtcCallClient.Listener,
+            localView: android.view.SurfaceView?,
+            remoteView: android.view.SurfaceView?
+        ): WebRtcCallClient? {
+            val client = retainedCallClient ?: return null
+            return client.takeIf { it.reattachUi(listener, localView as? org.webrtc.SurfaceViewRenderer,
+                remoteView as? org.webrtc.SurfaceViewRenderer) }
+        }
+
         fun start(
             context: Context,
             isVideo: Boolean,
             otherName: String,
+            otherUid: String,
+            isCaller: Boolean,
             callId: String = ""
         ) {
             val intent = Intent(context, CallForegroundService::class.java).apply {
                 putExtra(EXTRA_VIDEO, isVideo)
                 putExtra(EXTRA_OTHER_NAME, otherName)
+                putExtra(EXTRA_OTHER_UID, otherUid)
+                putExtra(EXTRA_IS_CALLER, isCaller)
                 putExtra(EXTRA_CALL_ID, callId)
             }
             androidx.core.content.ContextCompat.startForegroundService(context, intent)
@@ -62,6 +78,7 @@ class CallForegroundService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, CallForegroundService::class.java))
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
 
         fun setScreenShareMode(context: Context, enabled: Boolean) {
@@ -78,6 +95,8 @@ class CallForegroundService : Service() {
     private var activeIsVideo = false
     private var screenShareActive = false
     private var activeOtherName = ""
+    private var activeOtherUid = ""
+    private var activeIsCaller = false
 
     override fun onCreate() {
         super.onCreate()
@@ -101,7 +120,7 @@ class CallForegroundService : Service() {
                     CallSession.STATUS_ENDED
                 )
             }
-            stopSelf()
+            stopCallService()
             return START_NOT_STICKY
         }
 
@@ -110,16 +129,27 @@ class CallForegroundService : Service() {
         } else {
             activeIsVideo = intent?.getBooleanExtra(EXTRA_VIDEO, false) == true
             activeOtherName = intent?.getStringExtra(EXTRA_OTHER_NAME).orEmpty()
+            activeOtherUid = intent?.getStringExtra(EXTRA_OTHER_UID).orEmpty()
+            activeIsCaller = intent?.getBooleanExtra(EXTRA_IS_CALLER, false) == true
         }
         val isVideo = activeIsVideo
         val otherName = activeOtherName
         val callId = intent?.getStringExtra(EXTRA_CALL_ID).orEmpty()
         if (callId.isNotBlank()) {
+            activeCallId = callId
             watchCallEnd(callId)
         }
 
-        val homeIntent = Intent(this, HomeActivity::class.java).apply {
-            this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val homeIntent = Intent(this, CallActivity::class.java).apply {
+            this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(CallActivity.EXTRA_IS_CALLER, activeIsCaller)
+            putExtra(CallActivity.EXTRA_CALL_ID, activeCallId)
+            putExtra(CallActivity.EXTRA_OTHER_UID, activeOtherUid)
+            putExtra(CallActivity.EXTRA_OTHER_NAME, activeOtherName)
+            putExtra(CallActivity.EXTRA_CALL_TYPE, if (activeIsVideo) CallSession.TYPE_VIDEO else CallSession.TYPE_AUDIO)
+            putExtra(CallActivity.EXTRA_RESTORE_ACTIVE_CALL, true)
         }
         val contentIntent = PendingIntent.getActivity(
             this,
@@ -181,7 +211,7 @@ class CallForegroundService : Service() {
                     status == CallSession.STATUS_MISSED ||
                     status == CallSession.STATUS_BUSY
                 ) {
-                    stopSelf()
+                    stopCallService()
                 }
             },
             onError = { error ->
@@ -190,10 +220,20 @@ class CallForegroundService : Service() {
         )
     }
 
+    private fun stopCallService() {
+        callStatusListener?.remove()
+        callStatusListener = null
+        releaseRetainedClient()
+        stopForeground(true)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         callStatusListener?.remove()
         callStatusListener = null
         releaseRetainedClient()
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         super.onDestroy()
     }
 

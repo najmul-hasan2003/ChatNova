@@ -21,7 +21,9 @@ class MessageAdapter(
     private val onMessageLongClick: (ChatMessage) -> Unit,
     private val onReactionClick: (ChatMessage) -> Unit,
     private val onReceivedSwipeReply: (ChatMessage) -> Unit,
-    private val messageTextScale: Float = 1f
+    private val messageTextScale: Float = 1f,
+    private val outgoingBubbleBackground: Int = com.example.chatnova.R.drawable.bg_message_sent,
+    private val incomingBubbleBackground: Int = com.example.chatnova.R.drawable.bg_message_received
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val allMessages = mutableListOf<ChatMessage>()
@@ -49,7 +51,9 @@ class MessageAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return if (messages[position].senderId == currentUid) SENT else RECEIVED
+        val message = messages[position]
+        // Call history belongs to the user who initiated the call.
+        return if (message.senderId == currentUid) SENT else RECEIVED
     }
 
     override fun onCreateViewHolder(
@@ -86,6 +90,7 @@ class MessageAdapter(
 
             is SentViewHolder -> {
                 val binding = holder.binding
+                binding.messageBubble.setBackgroundResource(outgoingBubbleBackground)
 
                 binding.tvMessageText.text = displayMessageText(message)
                 binding.tvMessageText.textSize = 15f * messageTextScale
@@ -146,6 +151,7 @@ class MessageAdapter(
 
             is ReceivedViewHolder -> {
                 val binding = holder.binding
+                binding.messageBubble.setBackgroundResource(incomingBubbleBackground)
 
                 binding.tvMessageText.text = displayMessageText(message)
                 binding.tvMessageText.textSize = 15f * messageTextScale

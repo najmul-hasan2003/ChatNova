@@ -14,16 +14,12 @@
         android:paddingHorizontal="24dp"
         android:paddingVertical="28dp">
 
-        <TextView
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_auth_brand"
-            android:gravity="center"
-            android:text="CN"
-            android:textColor="@color/white"
-            android:textSize="25sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_marginTop="4dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_launcher_foreground" />
 
         <TextView
             android:layout_width="wrap_content"

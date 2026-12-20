@@ -1,5 +1,7 @@
 package com.example.chatnova.ui.home
 
+import com.example.chatnova.ThemePalette
+
 import android.Manifest
 import android.app.AlertDialog
 import android.app.NotificationManager
@@ -24,11 +26,16 @@ import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.network.InternetConnectivityMonitor
 import com.example.chatnova.data.presence.PresenceManager
 import com.example.chatnova.data.repository.UserRepository
+import com.example.chatnova.data.repository.ContactRepository
+import com.google.firebase.firestore.ListenerRegistration
 import com.example.chatnova.databinding.ActivityHomeBinding
 import com.example.chatnova.notification.FcmTokenManager
+import com.example.chatnova.notification.InAppNotificationRepository
 import com.example.chatnova.notification.IncomingCallRouter
 import com.example.chatnova.ui.auth.LoginActivity
 import com.example.chatnova.ui.chat.ChatActivity
+import com.example.chatnova.ui.contacts.ContactRequestsActivity
+import com.example.chatnova.ui.notifications.NotificationActivity
 import com.example.chatnova.ui.group.GroupListActivity
 import com.example.chatnova.ui.profile.ProfileActivity
 import com.example.chatnova.ui.settings.SettingsActivity
@@ -46,6 +53,9 @@ class HomeActivity : AppCompatActivity() {
 
     private var allUsers: List<ChatUser> = emptyList()
     private var showingRecentChats = true
+    private val contactRepository = ContactRepository()
+    private val inAppNotifications = InAppNotificationRepository()
+    private var notificationListener: ListenerRegistration? = null
     private lateinit var internetMonitor: InternetConnectivityMonitor
 
     private val notificationPermissionLauncher =
@@ -69,6 +79,7 @@ class HomeActivity : AppCompatActivity() {
 
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemePalette.apply(this, binding.root)
 
         internetMonitor = InternetConnectivityMonitor(this) { connected ->
             binding.tvHomeNetworkStatus.text =
@@ -115,13 +126,7 @@ class HomeActivity : AppCompatActivity() {
             }
         ) { user ->
 
-            val intent = Intent(this, ChatActivity::class.java).apply {
-                putExtra("otherUserUid", user.uid)
-                putExtra("otherUserName", user.name)
-                putExtra("otherUserEmail", user.email)
-            }
-
-            startActivity(intent)
+            openUserOrRequest(user)
         }
 
         binding.rvUsers.layoutManager = LinearLayoutManager(this)
@@ -135,6 +140,7 @@ class HomeActivity : AppCompatActivity() {
                 if (showingRecentChats) "Recent chats" else "People on ChatNova"
             userAdapter.setRecentChatsOnly(showingRecentChats)
             filterUsers(binding.etSearchUsers.text.toString())
+            ThemePalette.apply(this, binding.root)
         }
 
         usersViewModel =
@@ -166,6 +172,25 @@ class HomeActivity : AppCompatActivity() {
         binding.btnOpenUserSearch.setOnClickListener {
             openUserSearch()
         }
+
+        binding.btnNotifications.setOnClickListener {
+            startActivity(Intent(this, NotificationActivity::class.java))
+        }
+
+        notificationListener = inAppNotifications.listenUnreadCount(
+            currentUser.uid,
+            onCount = { count ->
+                runOnUiThread {
+                    binding.tvNotificationBadge.visibility =
+                        if (count == 0) View.GONE else View.VISIBLE
+                    binding.tvNotificationBadge.text =
+                        if (count > 99) "99+" else count.toString()
+                }
+            },
+            onError = { error ->
+                android.util.Log.w("HomeActivity", "Notification badge unavailable: $error")
+            }
+        )
 
         binding.btnCloseUserSearch.setOnClickListener {
             closeUserSearch()
@@ -288,8 +313,9 @@ class HomeActivity : AppCompatActivity() {
         if (notificationManager.canUseFullScreenIntent()) return
 
         val preferences = getSharedPreferences("call_access", MODE_PRIVATE)
-        if (preferences.getBoolean("full_screen_prompted", false)) return
-        preferences.edit().putBoolean("full_screen_prompted", true).apply()
+        // Re-prompt once after the full-screen call access flow was updated.
+        if (preferences.getBoolean("full_screen_prompted_v2", false)) return
+        preferences.edit().putBoolean("full_screen_prompted_v2", true).apply()
 
         AlertDialog.Builder(this)
             .setTitle("Show incoming calls full screen?")
@@ -304,6 +330,67 @@ class HomeActivity : AppCompatActivity() {
                 )
             }
             .show()
+    }
+
+    private fun openUserOrRequest(user: ChatUser) {
+        val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        contactRepository.checkCanCommunicate(currentUid, user.uid) { allowed, reason ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (allowed) {
+                    openChat(user)
+                    return@runOnUiThread
+                }
+                val requestRequired =
+                    reason == "You need to accept a contact request before starting a conversation."
+                if (!requestRequired) {
+                    Toast.makeText(
+                        this,
+                        reason ?: "Could not verify contact access.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@runOnUiThread
+                }
+
+                AlertDialog.Builder(this)
+                    .setTitle(user.name)
+                    .setMessage(reason)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Send request") { _, _ ->
+                        contactRepository.sendRequest(currentUid, user.uid) { sent, error ->
+                            runOnUiThread {
+                                if (!sent && error?.contains("already connected", ignoreCase = true) == true) {
+                                    openChat(user)
+                                    return@runOnUiThread
+                                }
+                                Toast.makeText(
+                                    this,
+                                    if (sent) "Contact request sent." else error ?: "Could not send request.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                    .setNeutralButton("Report") { _, _ ->
+                        contactRepository.reportUser(
+                            currentUid, user.uid, "OTHER", ""
+                        ) { _, error ->
+                            if (error != null) runOnUiThread {
+                                Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    .show()
+            }
+        }
+    }
+
+    private fun openChat(user: ChatUser) {
+        startActivity(Intent(this, ChatActivity::class.java).apply {
+            putExtra("otherUserUid", user.uid)
+            putExtra("otherUserName", user.name)
+            putExtra("otherUserEmail", user.email)
+        })
     }
 
     private fun openUserSearch() {
@@ -350,6 +437,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::binding.isInitialized) ThemePalette.apply(this, binding.root)
         updateUserProfileHeader()
     }
 
@@ -403,6 +491,12 @@ class HomeActivity : AppCompatActivity() {
             else -> "No other users found yet."
         }
         binding.tvEmptyUsers.visibility = View.VISIBLE
+    }
+
+    override fun onDestroy() {
+        notificationListener?.remove()
+        notificationListener = null
+        super.onDestroy()
     }
 
     private fun openLogin() {

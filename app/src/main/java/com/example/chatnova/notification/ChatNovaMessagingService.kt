@@ -231,13 +231,19 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
         data: Map<String, String>,
         message: RemoteMessage
     ) {
-        if (!hasNotificationPermission()) return
-
-        val status = data["status"] ?: "Call Update"
+        val status = data["status"]?.trim().orEmpty()
         val callId = data["callId"].orEmpty()
+        val manager = getSystemService(NotificationManager::class.java)
+        val normalizedStatus = status.uppercase()
 
-        if (status.equals("ACCEPTED", ignoreCase = true)) return
-        if (status.uppercase() !in setOf("ENDED", "REJECTED", "MISSED", "BUSY")) return
+        // Any status update ends the incoming-call alert. Only missed/rejected/busy
+        // should create a follow-up notification; a normal hang-up stays silent.
+        if (callId.isNotBlank() && normalizedStatus in setOf("ACCEPTED", "ENDED", "REJECTED", "MISSED", "BUSY")) {
+            manager.cancel(callId.hashCode())
+        }
+        if (normalizedStatus == "ENDED" || normalizedStatus == "ACCEPTED") return
+        if (normalizedStatus !in setOf("REJECTED", "MISSED", "BUSY")) return
+        if (!hasNotificationPermission()) return
 
         val title = message.notification?.title ?: "ChatNova Call"
         val body = message.notification?.body ?: status

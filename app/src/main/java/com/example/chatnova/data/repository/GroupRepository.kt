@@ -3,6 +3,7 @@ package com.example.chatnova.data.repository
 import com.example.chatnova.data.model.GroupChat
 import com.example.chatnova.data.model.GroupMessage
 import com.google.firebase.auth.FirebaseAuth
+import com.example.chatnova.notification.InAppNotificationRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -10,6 +11,7 @@ import com.google.firebase.firestore.Query
 class GroupRepository {
 
     private val firestore = FirebaseFirestore.getInstance()
+    private val inAppNotifications = InAppNotificationRepository()
 
     private val groupsRef = firestore.collection("groups")
 
@@ -203,6 +205,21 @@ class GroupRepository {
 
                 batch.commit()
                     .addOnSuccessListener {
+                        members.filterIsInstance<String>()
+                            .filter { it != senderUid }
+                            .forEach { recipientUid ->
+                                inAppNotifications.save(
+                                    recipientUid = recipientUid,
+                                    id = "group_${groupId}_${messageRef.id}",
+                                    category = "GROUP_ACTIVITY",
+                                    actorUid = senderUid,
+                                    relatedId = groupId,
+                                    chatId = groupId,
+                                    messageId = messageRef.id,
+                                    title = "Group activity",
+                                    body = "${senderName.take(80)}: $text"
+                                )
+                            }
                         callback(true, null)
                     }
                     .addOnFailureListener { error ->

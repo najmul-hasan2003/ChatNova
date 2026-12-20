@@ -3,14 +3,14 @@
     <!-- ChatNova Brand Palette (Light Mode) -->
     <color name="primary">#5936B8</color>
     <color name="primary_dark">#183B72</color>
-    <color name="accent">#08B9D8</color>
+    <color name="accent">#087F96</color>
 
     <color name="brand_navy">#183B72</color>
     <color name="brand_blue">#183B72</color>
     <color name="brand_purple">#5936B8</color>
     <color name="brand_violet">#8B35D7</color>
     <color name="brand_cyan">#08B9D8</color>
-    <color name="brand_splash">#5936B8</color>
+    <color name="brand_splash">#071344</color>
 
     <!-- Surfaces & Backgrounds -->
     <color name="background">#F6F8FC</color>
@@ -24,7 +24,7 @@
     <!-- Typography -->
     <color name="text_primary">#202A3B</color>
     <color name="text_secondary">#667085</color>
-    <color name="text_hint">#8E99AD</color>
+    <color name="text_hint">#667085</color>
 
     <!-- Chat Specific -->
     <color name="chat_canvas_start">#F6F8FC</color>

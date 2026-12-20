@@ -22,13 +22,11 @@ class ChatNovaApp : Application() {
     override fun onCreate() {
         super<Application>.onCreate()
 
-        val savedTheme = getSharedPreferences("appearance", MODE_PRIVATE)
-            .getString("theme_mode", "system")
         AppCompatDelegate.setDefaultNightMode(
-            when (savedTheme) {
-                "light" -> AppCompatDelegate.MODE_NIGHT_NO
-                "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            if (LocalFeaturePreferences.appTheme(this) == "default") {
+                AppCompatDelegate.MODE_NIGHT_YES
+            } else {
+                AppCompatDelegate.MODE_NIGHT_NO
             }
         )
 

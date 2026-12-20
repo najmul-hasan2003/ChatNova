@@ -12,6 +12,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
+        android:tag="chatnova_palette_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="18dp"
@@ -52,6 +53,38 @@
             android:src="@drawable/ic_search"
             app:tint="@color/text_primary" />
 
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp">
+
+            <ImageButton
+                android:id="@+id/btnNotifications"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_chat_action_pill"
+                android:contentDescription="Notifications and contacts"
+                android:padding="10dp"
+                android:src="@drawable/ic_notifications"
+                app:tint="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/tvNotificationBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_unread_badge"
+                android:gravity="center"
+                android:minWidth="18dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="@color/white"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="2" />
+
+        </FrameLayout>
+
         <EditText
             android:id="@+id/etSearchUsers"
             android:layout_width="0dp"
@@ -91,6 +124,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:tag="chatnova_palette_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="18dp"
@@ -163,6 +197,7 @@
     <!-- Segmented Filter Toggle -->
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/homeListToggle"
+        android:tag="chatnova_palette_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
@@ -268,6 +303,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="68dp"
+        android:tag="chatnova_palette_header"
         android:background="@drawable/bg_bottom_nav_bar"
         android:gravity="center"
         android:orientation="horizontal"

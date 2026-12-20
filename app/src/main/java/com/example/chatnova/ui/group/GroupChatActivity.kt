@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
+import com.example.chatnova.LocalFeaturePreferences
+import com.example.chatnova.ThemePalette
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.data.model.ChatUser
@@ -40,6 +42,8 @@ class GroupChatActivity : AppCompatActivity() {
 
         binding = ActivityGroupChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.setBackgroundResource(LocalFeaturePreferences.chatWallpaperDrawable(this))
+        ThemePalette.applyComponents(this, binding.root)
 
         groupId = intent.getStringExtra("groupId").orEmpty()
         currentUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -52,9 +56,12 @@ class GroupChatActivity : AppCompatActivity() {
             return
         }
 
-        adapter = GroupMessageAdapter(currentUid) { message ->
-            showMessageOptions(message)
-        }
+        adapter = GroupMessageAdapter(
+            currentUid = currentUid,
+            onLongClick = { message -> showMessageOptions(message) },
+            outgoingBubbleBackground = LocalFeaturePreferences.groupSentBubbleDrawable(this),
+            incomingBubbleBackground = LocalFeaturePreferences.chatReceivedBubbleDrawable(this)
+        )
 
         binding.rvGroupMessages.layoutManager = LinearLayoutManager(this).apply {
             stackFromEnd = true
@@ -602,6 +609,14 @@ class GroupChatActivity : AppCompatActivity() {
                 it.localizedMessage ?: "Unable to add members.",
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized) {
+            binding.root.setBackgroundResource(LocalFeaturePreferences.chatWallpaperDrawable(this))
+            ThemePalette.applyComponents(this, binding.root)
         }
     }
 

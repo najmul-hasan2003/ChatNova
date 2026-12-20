@@ -18,15 +18,11 @@
             android:layout_width="match_parent"
             android:layout_height="24dp" />
 
-        <TextView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:background="@drawable/bg_auth_brand"
-            android:gravity="center"
-            android:text="CN"
-            android:textColor="@color/white"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_launcher_foreground" />
 
         <TextView
             android:layout_width="wrap_content"

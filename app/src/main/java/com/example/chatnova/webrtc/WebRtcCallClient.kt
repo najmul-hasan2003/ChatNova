@@ -29,7 +29,7 @@ import org.webrtc.audio.JavaAudioDeviceModule
 
 class WebRtcCallClient(
     private val context: Context,
-    private val listener: Listener
+    @Volatile private var listener: Listener
 ) {
 
     interface Listener {
@@ -49,6 +49,7 @@ class WebRtcCallClient(
 
     private var videoSource: VideoSource? = null
     private var videoTrack: VideoTrack? = null
+    private var remoteVideoTrack: VideoTrack? = null
     private var videoCapturer: CameraVideoCapturer? = null
     private var screenCapturer: ScreenCapturerAndroid? = null
     private var surfaceTextureHelper: SurfaceTextureHelper? = null
@@ -375,11 +376,10 @@ class WebRtcCallClient(
                             receiver.track() as? VideoTrack
 
                         track?.let { remoteTrack ->
-
+                            remoteVideoTrack = remoteTrack
                             remoteRenderer?.let { renderer ->
                                 remoteTrack.addSink(renderer)
                             }
-
                             listener.onRemoteVideoTrack(remoteTrack)
                         }
                     }
@@ -576,6 +576,76 @@ class WebRtcCallClient(
         )
     }
 
+    fun detachUi() {
+        listener = object : Listener {
+            override fun onLocalIceCandidate(candidate: IceCandidate) = Unit
+            override fun onConnectionStateChanged(state: PeerConnection.IceConnectionState) = Unit
+            override fun onRemoteVideoTrack(track: VideoTrack) = Unit
+            override fun onError(message: String) = Unit
+        }
+        localPreviewSink?.let { sink -> videoTrack?.removeSink(sink) }
+        localPreviewSink = null
+        remoteVideoTrack?.let { track -> remoteRenderer?.let(track::removeSink) }
+        runCatching { localRenderer?.release() }
+        runCatching { remoteRenderer?.release() }
+        localRenderer = null
+        remoteRenderer = null
+    }
+
+    fun reattachUi(
+        newListener: Listener,
+        localView: SurfaceViewRenderer?,
+        remoteView: SurfaceViewRenderer?
+    ): Boolean {
+        val currentEglBase = eglBase ?: return false
+        if (!initialized) return false
+
+        detachUi()
+        listener = newListener
+        localRenderer = localView
+        remoteRenderer = remoteView
+
+        try {
+            localView?.let { renderer ->
+                renderer.init(currentEglBase.eglBaseContext, rendererEvents("LOCAL"))
+                renderer.setEnableHardwareScaler(false)
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+                renderer.setMirror(true)
+            }
+            remoteView?.let { renderer ->
+                renderer.init(currentEglBase.eglBaseContext, rendererEvents("REMOTE"))
+                renderer.setEnableHardwareScaler(false)
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+                renderer.setMirror(false)
+            }
+            videoTrack?.let { track ->
+                localView?.let { renderer ->
+                    track.addSink(renderer)
+                    localPreviewSink = renderer
+                }
+            }
+            remoteVideoTrack?.let { track ->
+                remoteView?.let(track::addSink)
+            }
+            remoteVideoTrack?.let(listener::onRemoteVideoTrack)
+            return true
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not attach call UI renderers", error)
+            detachUi()
+            return false
+        }
+    }
+
+    private fun rendererEvents(label: String) = object : RendererCommon.RendererEvents {
+        override fun onFirstFrameRendered() {
+            Log.d(TAG, "$label RENDERER FIRST FRAME RENDERED")
+        }
+
+        override fun onFrameResolutionChanged(videoWidth: Int, videoHeight: Int, rotation: Int) {
+            Log.d(TAG, "$label RENDERER SIZE: ${videoWidth}x$videoHeight, rotation=$rotation")
+        }
+    }
+
     // --------------------------------------------------
     // ADD REMOTE ICE CANDIDATE
     // --------------------------------------------------
@@ -678,6 +748,10 @@ class WebRtcCallClient(
                 track.dispose()
             }
             localPreviewSink = null
+            remoteVideoTrack?.let { track ->
+                remoteRenderer?.let(track::removeSink)
+            }
+            remoteVideoTrack = null
             videoTrack = null
 
             screenCapturer?.let { capturer ->

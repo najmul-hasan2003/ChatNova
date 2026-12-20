@@ -3,6 +3,7 @@ package com.example.chatnova.data.repository
 import android.util.Log
 import com.example.chatnova.data.model.ChatMessage
 import com.example.chatnova.notification.NotificationRepository
+import com.example.chatnova.notification.InAppNotificationRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
@@ -10,10 +11,44 @@ import com.google.firebase.firestore.ListenerRegistration
 class ChatRepository {
 
     private val firestore = FirebaseFirestore.getInstance()
+    private val inAppNotifications = InAppNotificationRepository()
 
     fun createChatId(firstUid: String, secondUid: String): String {
         val sortedUids = listOf(firstUid, secondUid).sorted()
         return "chat_${sortedUids[0]}_${sortedUids[1]}"
+    }
+
+    fun ensureChatExists(
+        chatId: String,
+        participants: List<String>,
+        callback: (Boolean, String?) -> Unit
+    ) {
+        if (chatId.isBlank() || participants.size != 2 || participants.distinct().size != 2) {
+            callback(false, "Invalid chat participants.")
+            return
+        }
+        val sorted = participants.sorted()
+        firestore.collection("chats").document(chatId).get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.exists()) {
+                    callback(true, null)
+                } else {
+                    firestore.collection("chats").document(chatId)
+                        .set(
+                            mapOf(
+                                "participants" to sorted,
+                                "createdAt" to System.currentTimeMillis()
+                            )
+                        )
+                        .addOnSuccessListener { callback(true, null) }
+                        .addOnFailureListener {
+                            callback(false, it.localizedMessage ?: "Could not open chat.")
+                        }
+                }
+            }
+            .addOnFailureListener {
+                callback(false, it.localizedMessage ?: "Could not open chat.")
+            }
     }
 
     fun listenMessages(
@@ -110,8 +145,22 @@ class ChatRepository {
                 .add(message)
                 .addOnSuccessListener { messageDocument ->
 
-                    // Trigger automatic push notification.
-                    // Message saving does not depend on notification success.
+                    val recipientUid = participants.firstOrNull { it != senderId }
+                    if (!recipientUid.isNullOrBlank()) {
+                        inAppNotifications.save(
+                            recipientUid = recipientUid,
+                            id = "message_${chatId}_${messageDocument.id}",
+                            category = "NEW_MESSAGE",
+                            actorUid = senderId,
+                            relatedId = messageDocument.id,
+                            chatId = chatId,
+                            messageId = messageDocument.id,
+                            title = "New message",
+                            body = text
+                        )
+                    }
+
+                    // Keep the existing authenticated backend push flow.
                     NotificationRepository.sendMessageNotification(
                         chatId = chatId,
                         messageId = messageDocument.id

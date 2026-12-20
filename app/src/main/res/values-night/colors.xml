@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ChatNova Brand Palette (Dark Mode - Premium Navy Theme) -->
-    <color name="primary">#A78BFA</color>
+    <color name="primary">#8B9AFF</color>
     <color name="primary_dark">#5936B8</color>
     <color name="accent">#22D3EE</color>
 
@@ -10,7 +10,7 @@
     <color name="brand_purple">#6E42E5</color>
     <color name="brand_violet">#8B35D7</color>
     <color name="brand_cyan">#08B9D8</color>
-    <color name="brand_splash">#183B72</color>
+    <color name="brand_splash">#071344</color>
 
     <!-- Surfaces & Backgrounds -->
     <color name="background">#0D1220</color>
@@ -33,14 +33,14 @@
     <color name="chat_received_background">#202C48</color>
     <color name="chat_header_background">#111829</color>
     <color name="chat_chip_background">#1C263D</color>
-    <color name="chat_reply_accent">#A78BFA</color>
+    <color name="chat_reply_accent">#8B9AFF</color>
     <color name="chat_reply_bg_sent">#2EFFFFFF</color>
     <color name="chat_reply_bg_received">#22A78BFA</color>
     <color name="chat_composer_background">#171F30</color>
 
     <!-- Navigation -->
     <color name="nav_active_bg">#28244A</color>
-    <color name="nav_icon_active">#A78BFA</color>
+    <color name="nav_icon_active">#8B9AFF</color>
     <color name="nav_icon_inactive">#7F8CA8</color>
 
     <!-- Semantic -->

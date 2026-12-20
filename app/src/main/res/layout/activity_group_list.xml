@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:background="@drawable/bg_header_surface"
+        android:tag="chatnova_palette_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="6dp"

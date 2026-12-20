@@ -1,5 +1,8 @@
 package com.example.chatnova.data.call
 
+import androidx.annotation.Keep
+
+@Keep
 data class CallSession(
     var id: String = "",
     var callerUid: String = "",
@@ -27,6 +30,7 @@ data class CallSession(
     }
 }
 
+@Keep
 data class CallIceCandidate(
     var sdp: String = "",
     var sdpMid: String? = null,

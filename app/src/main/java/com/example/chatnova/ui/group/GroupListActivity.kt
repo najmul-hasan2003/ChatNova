@@ -1,5 +1,7 @@
 package com.example.chatnova.ui.group
 
+import com.example.chatnova.ThemePalette
+
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -25,6 +27,7 @@ class GroupListActivity : AppCompatActivity() {
 
         binding = ActivityGroupListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemePalette.apply(this, binding.root)
 
         groupAdapter = GroupAdapter { group ->
             val intent = Intent(this, GroupChatActivity::class.java)
@@ -78,6 +81,7 @@ class GroupListActivity : AppCompatActivity() {
                 }?.sortedByDescending { it.updatedAt } ?: emptyList()
 
                 groupAdapter.submitList(groups)
+                ThemePalette.apply(this, binding.root)
 
                 binding.tvEmptyGroups.visibility =
                     if (groups.isEmpty()) View.VISIBLE else View.GONE

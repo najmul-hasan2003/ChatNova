@@ -2,15 +2,22 @@ package com.example.chatnova.ui.settings
 
 import android.app.AlertDialog
 import android.app.KeyguardManager
+import android.widget.GridLayout
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.example.chatnova.LocalFeaturePreferences
+import com.example.chatnova.ThemePalette
+import com.example.chatnova.R
 import com.example.chatnova.data.presence.PresenceManager
 import com.example.chatnova.databinding.ActivitySettingsBinding
+import com.example.chatnova.databinding.DialogWallpaperGalleryBinding
+import com.example.chatnova.databinding.ItemWallpaperOptionBinding
 import com.example.chatnova.notification.FcmTokenManager
 import com.example.chatnova.ui.auth.LoginActivity
 import com.google.firebase.auth.FirebaseAuth
@@ -30,6 +37,7 @@ class SettingsActivity : AppCompatActivity() {
 
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemePalette.apply(this, binding.root)
 
         currentUid = auth.currentUser?.uid.orEmpty()
 
@@ -61,27 +69,61 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupAppearanceSettings() {
-        val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
-        when (preferences.getString("theme_mode", "system")) {
-            "light" -> binding.radioThemeLight.isChecked = true
-            "dark" -> binding.radioThemeDark.isChecked = true
-            else -> binding.radioThemeSystem.isChecked = true
+        val appThemes = wallpaperOptions.take(3)
+        val themeCards = linkedMapOf<String, ItemWallpaperOptionBinding>()
+
+        appThemes.forEach { option ->
+            val item = ItemWallpaperOptionBinding.inflate(
+                layoutInflater,
+                binding.gridAppThemes,
+                false
+            )
+            item.ivWallpaperThumbnail.setImageResource(option.drawableRes)
+            item.tvWallpaperName.text = option.name
+            item.tvWallpaperCategory.text = when (option.id) {
+                "default" -> "Navy signature"
+                "lavender" -> "Soft floral"
+                else -> "Blue ocean"
+            }
+
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(104)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+            binding.gridAppThemes.addView(item.root, params)
+            themeCards[option.id] = item
         }
 
-        binding.radioThemeGroup.setOnCheckedChangeListener { _, checkedId ->
-            val mode = when (checkedId) {
-                binding.radioThemeLight.id -> "light"
-                binding.radioThemeDark.id -> "dark"
-                else -> "system"
-            }
-            preferences.edit().putString("theme_mode", mode).apply()
-            AppCompatDelegate.setDefaultNightMode(
-                when (mode) {
-                    "light" -> AppCompatDelegate.MODE_NIGHT_NO
-                    "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                    else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        fun renderSelectedTheme(selectedId: String) {
+            themeCards.forEach { (id, item) ->
+                val selected = id == selectedId
+                val accent = when (selectedId) {
+                    "lavender" -> android.graphics.Color.rgb(89, 54, 184)
+                    "ocean" -> android.graphics.Color.rgb(7, 89, 213)
+                    else -> android.graphics.Color.rgb(8, 185, 216)
                 }
-            )
+                item.root.strokeColor = if (selected) accent else
+                    androidx.core.content.ContextCompat.getColor(this, R.color.border)
+                item.root.strokeWidth = dp(if (selected) 2 else 1)
+                item.tvWallpaperSelected.visibility =
+                    if (selected) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        }
+
+        renderSelectedTheme(LocalFeaturePreferences.appTheme(this))
+        themeCards.forEach { (id, item) ->
+            item.root.setOnClickListener {
+                LocalFeaturePreferences.setAppTheme(this, id)
+                AppCompatDelegate.setDefaultNightMode(
+                    if (id == "default") AppCompatDelegate.MODE_NIGHT_YES
+                    else AppCompatDelegate.MODE_NIGHT_NO
+                )
+                ThemePalette.apply(this, binding.root)
+                renderSelectedTheme(id)
+                updateWallpaperSummary()
+            }
         }
     }
 
@@ -129,18 +171,9 @@ class SettingsActivity : AppCompatActivity() {
             }
         )
 
-        when (LocalFeaturePreferences.chatWallpaper(this)) {
-            "lavender" -> binding.radioWallpaperLavender.isChecked = true
-            "ocean" -> binding.radioWallpaperOcean.isChecked = true
-            else -> binding.radioWallpaperDefault.isChecked = true
-        }
-        binding.radioChatWallpaper.setOnCheckedChangeListener { _, checkedId ->
-            val wallpaper = when (checkedId) {
-                binding.radioWallpaperLavender.id -> "lavender"
-                binding.radioWallpaperOcean.id -> "ocean"
-                else -> "default"
-            }
-            LocalFeaturePreferences.setChatWallpaper(this, wallpaper)
+        updateWallpaperSummary()
+        binding.btnChooseWallpaper.setOnClickListener {
+            showWallpaperGallery()
         }
 
         binding.switchMuteChatNotifications.isChecked =
@@ -155,6 +188,103 @@ class SettingsActivity : AppCompatActivity() {
             LocalFeaturePreferences.setHideNotificationPreview(this, hidden)
         }
     }
+
+    private data class WallpaperOption(
+        val id: String,
+        val name: String,
+        val category: String,
+        val drawableRes: Int
+    )
+
+    private val wallpaperOptions = listOf(
+        WallpaperOption("default", "Default", "Abstract", R.drawable.wallpaper_default),
+        WallpaperOption("lavender", "Lavender", "Floral", R.drawable.wallpaper_lavender),
+        WallpaperOption("ocean", "Ocean", "Beach", R.drawable.wallpaper_ocean),
+        WallpaperOption("mountains", "Mountains", "Nature", R.drawable.wallpaper_mountains),
+        WallpaperOption("galaxy", "Galaxy", "Space", R.drawable.wallpaper_galaxy),
+        WallpaperOption("sunset", "Sunset", "Nature", R.drawable.wallpaper_sunset),
+        WallpaperOption("forest", "Forest", "Nature", R.drawable.wallpaper_forest),
+        WallpaperOption("minimal", "Minimal Dark", "Minimal", R.drawable.wallpaper_minimal)
+    )
+
+    private fun updateWallpaperSummary() {
+        val selectedId = LocalFeaturePreferences.chatWallpaper(this)
+        val selected = wallpaperOptions.firstOrNull { it.id == selectedId }
+            ?: wallpaperOptions.first()
+        binding.tvCurrentWallpaper.text = "Current wallpaper · " + selected.name
+        binding.btnChooseWallpaper.text = "Browse wallpapers"
+    }
+
+    private fun showWallpaperGallery() {
+        val dialogBinding = DialogWallpaperGalleryBinding.inflate(layoutInflater)
+        val cardBindings = mutableMapOf<String, ItemWallpaperOptionBinding>()
+        var selected = wallpaperOptions.firstOrNull {
+            it.id == LocalFeaturePreferences.chatWallpaper(this)
+        } ?: wallpaperOptions.first()
+
+        fun renderPreview(option: WallpaperOption) {
+            selected = option
+            dialogBinding.previewWallpaper.setBackgroundResource(option.drawableRes)
+            dialogBinding.tvPreviewWallpaperName.text =
+                option.name + " · " + option.category
+            cardBindings.forEach { (id, item) ->
+                val isSelected = id == option.id
+                item.root.strokeColor = androidx.core.content.ContextCompat.getColor(
+                    this,
+                    if (isSelected) R.color.primary else R.color.border
+                )
+                item.root.strokeWidth = dp(if (isSelected) 2 else 1)
+                item.tvWallpaperSelected.visibility =
+                    if (isSelected) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        }
+
+        wallpaperOptions.forEach { option ->
+            val item = ItemWallpaperOptionBinding.inflate(
+                layoutInflater,
+                dialogBinding.gridWallpaper,
+                false
+            )
+            item.ivWallpaperThumbnail.setImageResource(option.drawableRes)
+            item.tvWallpaperName.text = option.name
+            item.tvWallpaperCategory.text = option.category
+            item.root.setOnClickListener { renderPreview(option) }
+
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(104)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+            dialogBinding.gridWallpaper.addView(item.root, params)
+            cardBindings[option.id] = item
+        }
+        renderPreview(selected)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Chat wallpaper")
+            .setView(dialogBinding.root)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Apply", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                LocalFeaturePreferences.setChatWallpaper(this, selected.id)
+                updateWallpaperSummary()
+                Toast.makeText(
+                    this,
+                    selected.name + " wallpaper applied to your chats.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun updateFontScaleLabel(progress: Int) {
         val scalePercent = (80 + progress).coerceIn(80, 140)
@@ -264,11 +394,16 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun openNotificationSettings() {
-
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName")
+            )
         }
-
         startActivity(intent)
     }
 }

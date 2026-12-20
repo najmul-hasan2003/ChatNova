@@ -1,5 +1,8 @@
 package com.example.chatnova.data.model
 
+import androidx.annotation.Keep
+
+@Keep
 data class ChatMessage(
     val id: String = "",
     val senderId: String = "",

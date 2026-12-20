@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="chat_sent_bubble_start">#5936B8</color>
-    <color name="chat_sent_bubble_center">#7B32D6</color>
+    <color name="chat_sent_bubble_center">#7145F5</color>
     <color name="chat_sent_bubble_end">#08B9D8</color>
     <color name="chat_sent_text">#FFFFFF</color>
     <color name="chat_sent_secondary">#EEF6FF</color>

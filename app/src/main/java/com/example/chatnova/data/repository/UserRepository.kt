@@ -17,7 +17,8 @@ class UserRepository {
             "name" to user.name,
             "email" to user.email,
             "photoUrl" to user.photoUrl,
-            "createdAt" to user.createdAt
+            "createdAt" to user.createdAt,
+            "bio" to user.bio
         )
 
         firestore.collection("users")
@@ -74,6 +75,35 @@ class UserRepository {
                 onError(
                     exception.localizedMessage ?: "Unable to load profile."
                 )
+            }
+    }
+
+    fun updateUserProfileDetails(
+        uid: String,
+        name: String,
+        bio: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val cleanName = name.trim()
+        val cleanBio = bio.trim()
+        val wordCount = cleanBio.split(Regex("\\s+")).count { it.isNotBlank() }
+
+        if (cleanName.isEmpty() || cleanName.length > 80) {
+            onError("Name must contain 1 to 80 characters.")
+            return
+        }
+        if (wordCount > 150) {
+            onError("Bio can contain up to 150 words.")
+            return
+        }
+
+        firestore.collection("users")
+            .document(uid)
+            .update(mapOf("name" to cleanName, "bio" to cleanBio))
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception ->
+                onError(exception.localizedMessage ?: "Profile update failed.")
             }
     }
 

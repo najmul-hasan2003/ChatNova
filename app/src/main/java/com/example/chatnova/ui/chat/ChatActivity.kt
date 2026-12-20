@@ -1,6 +1,7 @@
 package com.example.chatnova.ui.chat
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -9,6 +10,7 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.PopupMenu
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.Toast
@@ -16,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.LocalFeaturePreferences
+import com.example.chatnova.ThemePalette
 import com.example.chatnova.data.model.ChatMessage
 import com.bumptech.glide.Glide
 import com.example.chatnova.data.network.InternetConnectivityMonitor
@@ -29,6 +32,7 @@ import com.example.chatnova.data.repository.UserRepository
 import com.example.chatnova.data.repository.UserSettingsRepository
 import com.example.chatnova.databinding.ActivityChatBinding
 import com.example.chatnova.viewmodel.ChatViewModel
+import com.example.chatnova.ui.settings.SettingsActivity
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.ValueEventListener
@@ -50,7 +54,7 @@ class ChatActivity : AppCompatActivity() {
     private val userSettingsRepository = UserSettingsRepository()
 
     private var presenceListener: ValueEventListener? = null
-    private var typingListener: ValueEventListener? = null
+    private var typingListener: ListenerRegistration? = null
 
     private var mySettingsListener: ListenerRegistration? = null
 
@@ -153,6 +157,19 @@ class ChatActivity : AppCompatActivity() {
             currentUid,
             otherUid
         )
+        ChatRepository().ensureChatExists(
+            chatId,
+            listOf(currentUid, otherUid)
+        ) { allowed, error ->
+            if (!allowed) runOnUiThread {
+                Toast.makeText(
+                    this,
+                    error ?: "You need to accept a contact request before starting a conversation.",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
+        }
 
         viewModel = ViewModelProvider(this)[ChatViewModel::class.java]
 
@@ -160,6 +177,8 @@ class ChatActivity : AppCompatActivity() {
             chatId = chatId,
             currentUid = currentUid,
             messageTextScale = LocalFeaturePreferences.messageTextScale(this),
+            outgoingBubbleBackground = LocalFeaturePreferences.chatSentBubbleDrawable(this),
+            incomingBubbleBackground = LocalFeaturePreferences.chatReceivedBubbleDrawable(this),
             onMessageLongClick = { message ->
                 showMessageOptions(message)
             },
@@ -183,7 +202,7 @@ class ChatActivity : AppCompatActivity() {
         binding.etMessage.addTextChangedListener(typingTextWatcher)
 
         binding.btnBackChat.setOnClickListener { finish() }
-        binding.btnSearchMessages.setOnClickListener { showMessageSearch() }
+        binding.btnSearchMessages.setOnClickListener { showChatMenu(it) }
 
         binding.btnSend.setOnClickListener {
             sendMessage()
@@ -234,6 +253,37 @@ class ChatActivity : AppCompatActivity() {
                 ).show()
             }
         }
+    }
+
+    private fun showChatMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        val notificationsMuted =
+            LocalFeaturePreferences.muteMessageNotifications(this)
+
+        popup.menu.add("Search messages").setOnMenuItemClickListener {
+            showMessageSearch()
+            true
+        }
+        popup.menu.add(
+            if (notificationsMuted) "Unmute notifications" else "Mute notifications"
+        ).setOnMenuItemClickListener {
+            LocalFeaturePreferences.setMuteMessageNotifications(
+                this,
+                !notificationsMuted
+            )
+            Toast.makeText(
+                this,
+                if (notificationsMuted) "Chat notifications unmuted."
+                else "Chat notifications muted.",
+                Toast.LENGTH_SHORT
+            ).show()
+            true
+        }
+        popup.menu.add("Appearance & wallpapers").setOnMenuItemClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            true
+        }
+        popup.show()
     }
 
     private fun showMessageSearch() {
@@ -330,21 +380,10 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private fun applyLocalChatAppearance() {
-        val nightMode = (resources.configuration.uiMode
-            and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-
-        when (LocalFeaturePreferences.chatWallpaper(this)) {
-            "lavender" -> binding.root.setBackgroundColor(
-                Color.parseColor(if (nightMode) "#211832" else "#DED0FF")
-            )
-            "ocean" -> binding.root.setBackgroundColor(
-                Color.parseColor(if (nightMode) "#102B43" else "#C9E4FF")
-            )
-            else -> binding.root.setBackgroundResource(
-                com.example.chatnova.R.drawable.bg_chat_canvas
-            )
-        }
+        binding.root.setBackgroundResource(
+            LocalFeaturePreferences.chatWallpaperDrawable(this)
+        )
+        ThemePalette.applyComponents(this, binding.root)
     }
 
     private fun updatePinnedMessageBanner(messages: List<ChatMessage>) {
@@ -874,13 +913,7 @@ class ChatActivity : AppCompatActivity() {
 
     private fun stopTypingListener() {
 
-        typingListener?.let {
-            typingRepository.removeTypingListener(
-                chatId,
-                otherUid,
-                it
-            )
-        }
+        typingListener?.let(typingRepository::removeTypingListener)
 
         typingListener = null
         binding.tvTypingIndicator.visibility = View.GONE
@@ -1005,6 +1038,11 @@ class ChatActivity : AppCompatActivity() {
             }
         )
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized) applyLocalChatAppearance()
     }
 
     override fun onStart() {

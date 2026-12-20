@@ -39,6 +39,7 @@ class CallActivity : AppCompatActivity() {
         const val EXTRA_CALL_TYPE = "callType"
         const val EXTRA_NOTIFICATION_ACCEPT = "notificationAccept"
         const val EXTRA_NOTIFICATION_DECLINE = "notificationDecline"
+        const val EXTRA_RESTORE_ACTIVE_CALL = "restoreActiveCall"
     }
 
     private lateinit var binding: ActivityCallBinding
@@ -77,6 +78,7 @@ class CallActivity : AppCompatActivity() {
     private var callStartedAt = 0L
     private var callLogWritten = false
     private var screenSharing = false
+    private var restoreActiveCall = false
 
     private val screenCaptureLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -89,7 +91,7 @@ class CallActivity : AppCompatActivity() {
             val started = webRtcClient?.startScreenShare(permissionData) == true
             if (started) {
                 screenSharing = true
-                binding.btnScreenShare.text = "■"
+                binding.btnScreenShare.setIconResource(R.drawable.ic_stop_screen_share)
                 binding.btnScreenShare.contentDescription = "Stop screen sharing"
             } else {
                 CallForegroundService.setScreenShareMode(this, false)
@@ -124,9 +126,9 @@ class CallActivity : AppCompatActivity() {
 
             if (audioGranted && cameraGranted) {
 
-                initializeCall()
+                if (restoreActiveCall) resumeOngoingCall() else initializeCall()
 
-                if (!isCaller && acceptingIncoming) {
+                if (!restoreActiveCall && !isCaller && acceptingIncoming) {
                     acceptingIncoming = false
                     beginAcceptIncomingCall()
                 }
@@ -191,6 +193,7 @@ class CallActivity : AppCompatActivity() {
         callId = intent.getStringExtra(
             EXTRA_CALL_ID
         ).orEmpty()
+        restoreActiveCall = intent.getBooleanExtra(EXTRA_RESTORE_ACTIVE_CALL, false)
         if (callId.isNotBlank()) {
             getSystemService(NotificationManager::class.java)
                 .cancel(callId.hashCode())
@@ -236,6 +239,7 @@ class CallActivity : AppCompatActivity() {
         setupCallButtons()
 
         when {
+            restoreActiveCall -> requestCallPermissions()
             isCaller -> requestCallPermissions()
             intent.getBooleanExtra(EXTRA_NOTIFICATION_DECLINE, false) ->
                 rejectIncomingCall()
@@ -417,8 +421,8 @@ class CallActivity : AppCompatActivity() {
             } else if (screenSharing) {
                 webRtcClient?.stopScreenShare()
                 screenSharing = false
-                binding.btnScreenShare.text = "▣"
-                binding.btnScreenShare.contentDescription = "Share screen"
+                binding.btnScreenShare.setIconResource(R.drawable.ic_screen_share)
+            binding.btnScreenShare.contentDescription = "Share screen"
                 CallForegroundService.setScreenShareMode(this, false)
             } else {
                 val manager = getSystemService(android.media.projection.MediaProjectionManager::class.java)
@@ -462,7 +466,7 @@ class CallActivity : AppCompatActivity() {
         }
 
         if (missingPermissions.isEmpty()) {
-            initializeCall()
+            if (restoreActiveCall) resumeOngoingCall() else initializeCall()
         } else {
             permissionLauncher.launch(
                 missingPermissions.toTypedArray()
@@ -474,77 +478,103 @@ class CallActivity : AppCompatActivity() {
     // WEBRTC INITIALIZATION
     // ---------------------------------------------------------
 
+    private fun createWebRtcListener() = object : WebRtcCallClient.Listener {
+        override fun onLocalIceCandidate(candidate: IceCandidate) {
+            runOnUiThread { sendLocalIceCandidate(candidate) }
+        }
+
+        override fun onConnectionStateChanged(state: PeerConnection.IceConnectionState) {
+            runOnUiThread {
+                if (callFinished || isDestroyed) return@runOnUiThread
+                when (state) {
+                    PeerConnection.IceConnectionState.CONNECTED,
+                    PeerConnection.IceConnectionState.COMPLETED -> {
+                        binding.tvCallStatus.text = "Connected"
+                        controlsConnected = true
+                        callAccepted = true
+                        startCallTimer()
+                        scheduleCallControlsAutoHide()
+                    }
+                    PeerConnection.IceConnectionState.DISCONNECTED ->
+                        binding.tvCallStatus.text = "Connection interrupted"
+                    PeerConnection.IceConnectionState.FAILED ->
+                        binding.tvCallStatus.text = "Connection failed"
+                    PeerConnection.IceConnectionState.CLOSED ->
+                        binding.tvCallStatus.text = "Call closed"
+                    else -> Unit
+                }
+            }
+        }
+
+        override fun onRemoteVideoTrack(track: VideoTrack) {
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                binding.tvAudioPlaceholder.visibility = View.GONE
+                binding.remoteVideoView.visibility = View.VISIBLE
+            }
+        }
+
+        override fun onError(message: String) {
+            runOnUiThread { showError(message) }
+        }
+    }
+
+    private fun resumeOngoingCall() {
+        if (callFinished || isFinishing || webRtcInitialized) return
+        val localView = if (isVideoCall) binding.localVideoView else null
+        val remoteView = if (isVideoCall) binding.remoteVideoView else null
+        val client = CallForegroundService.reattachRetainedClient(
+            createWebRtcListener(),
+            localView,
+            remoteView
+        )
+        if (client == null) {
+            showError("The ongoing call could not be restored. End it from the call notification and call again.")
+            return
+        }
+
+        webRtcClient = client
+        webRtcInitialized = true
+        callAccepted = true
+        controlsConnected = true
+        binding.tvCallStatus.text = "Reconnected"
+        if (isVideoCall) {
+            binding.tvAudioPlaceholder.visibility = View.GONE
+            binding.localVideoView.visibility = View.VISIBLE
+            binding.remoteVideoView.visibility = View.VISIBLE
+        }
+        CallForegroundService.retainClient(client)
+        CallForegroundService.start(this, isVideoCall, otherName, otherUid, isCaller, callId)
+
+        callListener = callRepository.listenCall(
+            callId = callId,
+            onCallUpdated = { session ->
+                runOnUiThread {
+                    if (session == null || callFinished || isDestroyed) return@runOnUiThread
+                    when (session.status) {
+                        CallSession.STATUS_ACCEPTED -> {
+                            binding.tvCallStatus.text = "Connected"
+                            callAccepted = true
+                        }
+                        CallSession.STATUS_ENDED,
+                        CallSession.STATUS_REJECTED,
+                        CallSession.STATUS_MISSED,
+                        CallSession.STATUS_BUSY -> finishAfterDelay(session.status)
+                    }
+                }
+            },
+            onError = { error -> runOnUiThread { showError(error) } }
+        )
+        listenToRemoteIceCandidates(listenToCaller = !isCaller)
+    }
+
     private fun initializeCall() {
 
         if (callFinished || isFinishing || webRtcInitialized) {
             return
         }
 
-        val listener = object : WebRtcCallClient.Listener {
-
-            override fun onLocalIceCandidate(
-                candidate: IceCandidate
-            ) {
-                runOnUiThread {
-                    sendLocalIceCandidate(candidate)
-                }
-            }
-
-            override fun onConnectionStateChanged(
-                state: PeerConnection.IceConnectionState
-            ) {
-
-                runOnUiThread {
-
-                    if (callFinished || isDestroyed) return@runOnUiThread
-
-                    when (state) {
-
-                        PeerConnection.IceConnectionState.CONNECTED,
-                        PeerConnection.IceConnectionState.COMPLETED -> {
-
-                            binding.tvCallStatus.text = "Connected"
-                            controlsConnected = true
-                            callAccepted = true
-                            startCallTimer()
-                            scheduleCallControlsAutoHide()
-                        }
-
-                        PeerConnection.IceConnectionState.DISCONNECTED -> {
-                            binding.tvCallStatus.text =
-                                "Connection interrupted"
-                        }
-
-                        PeerConnection.IceConnectionState.FAILED -> {
-                            binding.tvCallStatus.text =
-                                "Connection failed"
-                        }
-
-                        PeerConnection.IceConnectionState.CLOSED -> {
-                            binding.tvCallStatus.text = "Call closed"
-                        }
-
-                        else -> Unit
-                    }
-                }
-            }
-
-            override fun onRemoteVideoTrack(
-                track: VideoTrack
-            ) {
-                runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    binding.tvAudioPlaceholder.visibility = View.GONE
-                    binding.remoteVideoView.visibility = View.VISIBLE
-                }
-            }
-
-            override fun onError(message: String) {
-                runOnUiThread {
-                    showError(message)
-                }
-            }
-        }
+        val listener = createWebRtcListener()
 
         val client = WebRtcCallClient(
             applicationContext,
@@ -575,7 +605,7 @@ class CallActivity : AppCompatActivity() {
         webRtcInitialized = true
         CallForegroundService.retainClient(client)
         try {
-            CallForegroundService.start(this, isVideoCall, otherName, callId)
+            CallForegroundService.start(this, isVideoCall, otherName, otherUid, isCaller, callId)
         } catch (error: Exception) {
             CallForegroundService.releaseRetainedClient()
             showError(error.localizedMessage ?: "Could not keep the call active in background.")
@@ -642,7 +672,7 @@ class CallActivity : AppCompatActivity() {
                     }
 
                     callId = newCallId
-                    CallForegroundService.start(this, isVideoCall, otherName, callId)
+                    CallForegroundService.start(this, isVideoCall, otherName, otherUid, isCaller, callId)
 
                     binding.tvCallStatus.text = "Ringing..."
 
@@ -1196,7 +1226,8 @@ class CallActivity : AppCompatActivity() {
         ChatRepository().sendCallLog(
             chatId = ChatRepository().createChatId(currentUid, otherUid),
             participants = listOf(currentUid, otherUid),
-            senderId = currentUid,
+            // Store call history on the caller's side for both participants.
+            senderId = if (isCaller) currentUid else otherUid,
             callId = callId,
             callType = if (isVideoCall) CallSession.TYPE_VIDEO else CallSession.TYPE_AUDIO,
             durationMs = durationMs,
@@ -1260,7 +1291,13 @@ class CallActivity : AppCompatActivity() {
         }
 
         if (keepCallInForeground) {
-            // Keep signaling and the WebRTC engine alive while the task leaves recents.
+            // Keep media and signaling alive; detach dead Activity surfaces so the
+            // ongoing-call notification can safely reattach them later.
+            callListener?.remove()
+            iceListener?.remove()
+            callListener = null
+            iceListener = null
+            webRtcClient?.detachUi()
             webRtcClient?.let(CallForegroundService::retainClient)
         } else {
             callListener?.remove()

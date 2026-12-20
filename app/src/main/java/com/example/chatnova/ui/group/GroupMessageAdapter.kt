@@ -13,7 +13,9 @@ import java.util.Locale
 
 class GroupMessageAdapter(
     private val currentUid: String,
-    private val onLongClick: (GroupMessage) -> Unit
+    private val onLongClick: (GroupMessage) -> Unit,
+    private val outgoingBubbleBackground: Int = com.example.chatnova.R.drawable.bg_group_message_sent,
+    private val incomingBubbleBackground: Int = com.example.chatnova.R.drawable.bg_group_message_received
 ) : RecyclerView.Adapter<GroupMessageAdapter.MessageViewHolder>() {
 
     private val messages = mutableListOf<GroupMessage>()
@@ -62,9 +64,9 @@ class GroupMessageAdapter(
 
         holder.binding.messageBubble.setBackgroundResource(
             if (mine) {
-                com.example.chatnova.R.drawable.bg_group_message_sent
+                outgoingBubbleBackground
             } else {
-                com.example.chatnova.R.drawable.bg_group_message_received
+                incomingBubbleBackground
             }
         )
 

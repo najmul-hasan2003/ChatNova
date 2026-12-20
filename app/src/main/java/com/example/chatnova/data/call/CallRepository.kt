@@ -1,6 +1,8 @@
 package com.example.chatnova.data.call
 
 import com.example.chatnova.notification.NotificationRepository
+import com.example.chatnova.notification.InAppNotificationRepository
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.util.UUID
@@ -8,6 +10,7 @@ import java.util.UUID
 class CallRepository {
 
     private val firestore = FirebaseFirestore.getInstance()
+    private val inAppNotifications = InAppNotificationRepository()
 
     private val callsCollection =
         firestore.collection("calls")
@@ -80,7 +83,21 @@ class CallRepository {
             .set(callData)
             .addOnSuccessListener {
 
-                // Send incoming call notification.
+                // Persist an in-app call item and keep the existing push service.
+                val category = if (callType == CallSession.TYPE_VIDEO) {
+                    "INCOMING_VIDEO_CALL"
+                } else {
+                    "INCOMING_AUDIO_CALL"
+                }
+                inAppNotifications.save(
+                    recipientUid = receiverUid,
+                    id = "call_$callId",
+                    category = category,
+                    actorUid = callerUid,
+                    relatedId = callId,
+                    title = "Incoming ${callType.lowercase()} call",
+                    body = "$callerName is calling."
+                )
                 NotificationRepository.sendCallNotification(callId)
 
                 callback(true, callId, null)
@@ -252,8 +269,29 @@ class CallRepository {
             .update(updates)
             .addOnSuccessListener {
 
-                // Notify the other participant about call status.
-                NotificationRepository.sendCallStatusNotification(callId)
+                if (status == CallSession.STATUS_MISSED) {
+                    callsCollection.document(callId).get().addOnSuccessListener { call ->
+                        val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+                        val callerUid = call.getString("callerUid").orEmpty()
+                        val receiverUid = call.getString("receiverUid").orEmpty()
+                        if (currentUid == receiverUid && callerUid.isNotBlank()) {
+                            inAppNotifications.save(
+                                recipientUid = callerUid,
+                                id = "missed_$callId",
+                                category = "MISSED_CALL",
+                                actorUid = receiverUid,
+                                relatedId = callId,
+                                title = "Missed call",
+                                body = "You missed a call."
+                            )
+                        }
+                    }
+                }
+
+                // Keep end-call transitions silent in the system tray.
+                if (status != CallSession.STATUS_ENDED) {
+                    NotificationRepository.sendCallStatusNotification(callId)
+                }
 
                 callback(true, null)
             }

@@ -1,5 +1,8 @@
 package com.example.chatnova.data.model
 
+import androidx.annotation.Keep
+
+@Keep
 data class GroupChat(
     val id: String = "",
     val name: String = "",

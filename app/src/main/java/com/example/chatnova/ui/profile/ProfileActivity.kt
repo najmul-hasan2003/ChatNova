@@ -1,7 +1,12 @@
 package com.example.chatnova.ui.profile
 
+import com.example.chatnova.ThemePalette
+
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputFilter
+import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +39,8 @@ class ProfileActivity : AppCompatActivity() {
 
         binding = ActivityProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemePalette.apply(this, binding.root)
+        setupBioEditor()
 
         val currentUser = auth.currentUser
         if (currentUser == null) {
@@ -81,6 +88,7 @@ class ProfileActivity : AppCompatActivity() {
                         ?.takeIf { it.isNotBlank() }
                         ?: auth.currentUser?.displayName.orEmpty()
                     binding.etProfileName.setText(profileName)
+                    binding.etProfileBio.setText(profile?.bio.orEmpty())
                     updateProfileInitial(profileName)
 
                     val photoUrl = profile?.photoUrl
@@ -184,17 +192,24 @@ class ProfileActivity : AppCompatActivity() {
             return
         }
 
+        val bio = binding.etProfileBio.text.toString().trim()
+        if (countWords(bio) > MAX_BIO_WORDS) {
+            binding.etProfileBio.error = "Bio can contain up to $MAX_BIO_WORDS words."
+            return
+        }
+
         binding.progressProfile.visibility = View.VISIBLE
         binding.btnSaveProfile.isEnabled = false
 
-        userRepository.updateUserName(
+        userRepository.updateUserProfileDetails(
             uid = currentUid,
             name = newName,
+            bio = bio,
             onSuccess = {
                 val currentUser = auth.currentUser
                 if (currentUser == null) {
                     finishSaving(false, "Profile saved, but login session was lost.")
-                    return@updateUserName
+                    return@updateUserProfileDetails
                 }
 
                 val requestBuilder = UserProfileChangeRequest.Builder()
@@ -219,11 +234,56 @@ class ProfileActivity : AppCompatActivity() {
         )
     }
 
+    private fun setupBioEditor() {
+        val wordLimitFilter = InputFilter { source, start, end, dest, dstart, dend ->
+            val candidate = buildString {
+                append(dest, 0, dstart)
+                append(source, start, end)
+                append(dest, dend, dest.length)
+            }
+            if (countWords(candidate) > MAX_BIO_WORDS) "" else null
+        }
+        binding.etProfileBio.filters =
+            binding.etProfileBio.filters + wordLimitFilter
+
+        binding.etProfileBio.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(
+                text: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) = Unit
+
+            override fun onTextChanged(
+                text: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+                val words = countWords(text?.toString().orEmpty())
+                binding.tvProfileBioWordCount.text = "$words / $MAX_BIO_WORDS words"
+            }
+
+            override fun afterTextChanged(editable: Editable?) = Unit
+        })
+    }
+
+    private fun countWords(text: String): Int =
+        text.trim()
+            .takeIf(String::isNotEmpty)
+            ?.split(Regex("\\s+"))
+            ?.count(String::isNotBlank)
+            ?: 0
+
     private fun updateProfileInitial(name: String) {
         binding.tvProfileInitial.text = name.trim()
             .firstOrNull()
             ?.uppercaseChar()
             ?.toString() ?: "U"
+    }
+
+    private companion object {
+        const val MAX_BIO_WORDS = 150
     }
 
     private fun finishSaving(success: Boolean, message: String) {

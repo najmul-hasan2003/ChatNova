@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:background="@drawable/bg_header_surface"
+        android:tag="chatnova_palette_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="6dp"
@@ -72,6 +73,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_surface_card"
+                android:tag="chatnova_palette_card"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -91,37 +93,14 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
-                <RadioGroup
-                    android:id="@+id/radioThemeGroup"
+                <GridLayout
+                    android:id="@+id/gridAppThemes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp">
-
-                    <RadioButton
-                        android:id="@+id/radioThemeSystem"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Use device setting"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                    <RadioButton
-                        android:id="@+id/radioThemeLight"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Light"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                    <RadioButton
-                        android:id="@+id/radioThemeDark"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Dark"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                </RadioGroup>
+                    android:layout_marginTop="10dp"
+                    android:alignmentMode="alignMargins"
+                    android:columnCount="3"
+                    android:useDefaultMargins="false" />
 
             </LinearLayout>
 
@@ -131,6 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_surface_card"
+                android:tag="chatnova_palette_card"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -193,40 +173,25 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <RadioGroup
-                    android:id="@+id/radioChatWallpaper"
+                <TextView
+                    android:id="@+id/tvCurrentWallpaper"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
-                    <RadioButton
-                        android:id="@+id/radioWallpaperDefault"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="10dp"
-                        android:text="Default"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                    <RadioButton
-                        android:id="@+id/radioWallpaperLavender"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="10dp"
-                        android:text="Lavender"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                    <RadioButton
-                        android:id="@+id/radioWallpaperOcean"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Ocean"
-                        android:textColor="@color/text_primary"
-                        app:buttonTint="@color/primary" />
-
-                </RadioGroup>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChooseWallpaper"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Browse wallpapers"
+                    android:textAllCaps="false"
+                    android:textColor="@color/primary"
+                    app:icon="@drawable/ic_nav_chat"
+                    app:iconTint="@color/primary" />
 
             </LinearLayout>
 
@@ -236,6 +201,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_surface_card"
+                android:tag="chatnova_palette_card"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -291,6 +257,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_surface_card"
+                android:tag="chatnova_palette_card"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -356,6 +323,7 @@
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_surface_card"
+                android:tag="chatnova_palette_card"
                 android:orientation="vertical"
                 android:padding="18dp">
 

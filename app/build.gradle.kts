@@ -28,13 +28,14 @@ android {
 
     buildTypes {
         release {
+            // A debug-key-signed APK is installable for coursework/demo distribution.
+            // Use a private release keystore for any store or long-term production release.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = true
-                packageScope = setOf(
-                    "androidx.**",
-                    "kotlin.**",
-                    "kotlinx.**"
-                )
+                // Keep dependency internals (especially Kotlin stdlib) out of package-scoped
+                // optimization; optimize only ChatNova code to avoid runtime access errors.
+                packageScope = setOf("com.example.chatnova.**")
             }
         }
     }
