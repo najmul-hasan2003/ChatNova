@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#0C1B52"
+                android:centerColor="#071344"
+                android:endColor="#050E32"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/bg_chatnova_splash_waves" />
+</layer-list>

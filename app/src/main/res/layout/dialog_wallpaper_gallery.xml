@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Preview"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:id="@+id/previewWallpaper"
+            android:layout_width="match_parent"
+            android:layout_height="148dp"
+            android:background="@drawable/wallpaper_default"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/previewIncoming"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_message_received"
+                android:maxWidth="190dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp"
+                android:text="Hi! How are you?"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/previewOutgoing"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_message_sent"
+                android:maxWidth="190dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp"
+                android:text="I'm great! ✨"
+                android:textColor="@color/chat_sent_text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvPreviewWallpaperName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_date_chip"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp"
+                android:text="Default"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="8dp"
+            android:text="Choose a wallpaper"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <GridLayout
+            android:id="@+id/gridWallpaper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alignmentMode="alignMargins"
+            android:columnCount="3"
+            android:useDefaultMargins="false" />
+
+    </LinearLayout>
+</ScrollView>

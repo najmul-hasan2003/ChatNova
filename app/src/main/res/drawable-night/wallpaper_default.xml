@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp" android:height="800dp"
+    android:viewportWidth="360" android:viewportHeight="800">
+    <path android:fillColor="#071344" android:pathData="M0,0 H360 V800 H0 Z"/>
+    <path android:pathData="M0,0 H360 V173 C280,201 236,135 177,162 C109,193 63,168 0,233 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="360" android:endY="800"><item android:color="#405936B8" android:offset="0"/><item android:color="#2E7145F5" android:offset="0.55"/><item android:color="#0008B9D8" android:offset="1"/></gradient></aapt:attr></path>
+    <path android:pathData="M0,800 V678 C79,639 127,714 197,683 C264,652 302,570 360,558 V800 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="360" android:endY="800"><item android:color="#505936B8" android:offset="0"/><item android:color="#287145F5" android:offset="0.55"/><item android:color="#5008B9D8" android:offset="1"/></gradient></aapt:attr></path>
+    <path android:pathData="M0,800 V748 C70,715 133,771 204,735 C265,705 311,632 360,625 V800 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="360" android:endY="800"><item android:color="#406E42E5" android:offset="0"/><item android:color="#305936B8" android:offset="0.55"/><item android:color="#4008B9D8" android:offset="1"/></gradient></aapt:attr></path>
+</vector>
