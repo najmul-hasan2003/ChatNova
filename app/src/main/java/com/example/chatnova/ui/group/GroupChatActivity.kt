@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.model.GroupMessage
 import com.example.chatnova.data.repository.UserRepository
+import com.example.chatnova.notification.InAppNotificationRepository
 import com.example.chatnova.databinding.ActivityGroupChatBinding
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -25,6 +26,7 @@ class GroupChatActivity : AppCompatActivity() {
 
     private val firestore = FirebaseFirestore.getInstance()
     private val userRepository = UserRepository()
+    private val inAppNotifications = InAppNotificationRepository()
 
     private var groupListener: ListenerRegistration? = null
     private var messageListener: ListenerRegistration? = null
@@ -598,9 +600,31 @@ class GroupChatActivity : AppCompatActivity() {
                 )
             )
         }.addOnSuccessListener {
+            users.forEach { user ->
+                if (user.uid != currentUid) {
+                    inAppNotifications.save(
+                        recipientUid = user.uid,
+                        id = "group_invite_${groupId}_${user.uid}",
+                        category = "GROUP_INVITE",
+                        actorUid = currentUid,
+                        relatedId = groupId,
+                        chatId = groupId,
+                        title = "Added to a group",
+                        body = "$currentName added you to a group."
+                    ) { success, error ->
+                        if (!success && error != null) {
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) {
+                                    Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Toast.makeText(
                 this,
-                "Members added successfully.",
+                "Members added and notified.",
                 Toast.LENGTH_SHORT
             ).show()
         }.addOnFailureListener {
