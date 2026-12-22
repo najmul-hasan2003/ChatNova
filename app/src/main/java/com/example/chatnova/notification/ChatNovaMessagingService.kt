@@ -134,7 +134,7 @@ class ChatNovaMessagingService : FirebaseMessagingService() {
         if (callId.isBlank() || callerUid.isBlank()) return
 
         // Do not show the sender's own call as an incoming call on another
-        // device signed into the same account.
+        // device signed in to the same account.
         if (FirebaseAuth.getInstance().currentUser?.uid == callerUid) {
             getSystemService(NotificationManager::class.java)
                 .cancel(callId.hashCode())

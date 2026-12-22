@@ -1,8 +1,10 @@
 package com.example.chatnova.notification
 
+import androidx.annotation.Keep
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
+@Keep
 data class ChatNovaNotification(
     val id: String = "",
     val category: String = "",
