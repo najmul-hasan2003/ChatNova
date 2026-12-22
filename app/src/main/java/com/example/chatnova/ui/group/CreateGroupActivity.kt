@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.chatnova.data.model.ChatUser
 import com.example.chatnova.data.repository.UserRepository
+import com.example.chatnova.notification.InAppNotificationRepository
 import com.example.chatnova.databinding.ActivityCreateGroupBinding
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -16,6 +17,7 @@ class CreateGroupActivity : AppCompatActivity() {
 
     private val firestore = FirebaseFirestore.getInstance()
     private val userRepository = UserRepository()
+    private val inAppNotifications = InAppNotificationRepository()
 
     private val selectedUsers = mutableListOf<ChatUser>()
     private var allUsers: List<ChatUser> = emptyList()
@@ -164,13 +166,34 @@ class CreateGroupActivity : AppCompatActivity() {
 
         groupRef.set(groupData)
             .addOnSuccessListener {
-                Toast.makeText(
-                    this,
-                    "Group created successfully!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                var pendingNotifications = selectedUsers.size
+                var failedNotifications = 0
 
-                finish()
+                selectedUsers.forEach { member ->
+                    inAppNotifications.save(
+                        recipientUid = member.uid,
+                        id = "group_invite_${groupRef.id}_${member.uid}",
+                        category = "GROUP_INVITE",
+                        actorUid = uid,
+                        relatedId = groupRef.id,
+                        chatId = groupRef.id,
+                        title = "Group invitation",
+                        body = "$currentName added you to $name."
+                    ) { success, _ ->
+                        if (!success) failedNotifications++
+                        pendingNotifications--
+
+                        if (pendingNotifications == 0 && !isFinishing && !isDestroyed) {
+                            val message = if (failedNotifications == 0) {
+                                "Group created and members notified."
+                            } else {
+                                "Group created; $failedNotifications invite notification(s) failed."
+                            }
+                            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                            finish()
+                        }
+                    }
+                }
             }
             .addOnFailureListener { error ->
                 binding.btnCreateGroup.isEnabled = true
